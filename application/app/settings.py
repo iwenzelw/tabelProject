@@ -16,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 #SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-local-dev-key-change-on-prod')
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECRET_KEY = 'django-insecure-_oyl1vbi+7ewh*&l%pg$#a3i#e&td0huzn781nnt%tv(#fz1kl'
-
+SECRET_KEY = os.getenv('SECRET_KEY') or 'django-insecure-tabel-project-prod-key-9876543210-xyz'
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 # На сервере в .env укажете свой IP и домен через запятую, например: 185.10.20.30,tabel.company.ru
@@ -118,7 +118,7 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Static files (css, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
