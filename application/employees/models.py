@@ -7,6 +7,7 @@ class Employee(models.Model):
         ('DD', 'Отдел Водителей'),
         ('ETD', 'Отдел ИТР'),
         ('logistics', 'Отдел логистики'),
+        ('construction', 'Строительство'),
     ]
 
     STATUS_CHOICES = [
@@ -60,7 +61,7 @@ class Employee(models.Model):
     class Meta:
         verbose_name = 'Сотрудник'
         verbose_name_plural = 'Сотрудники'
-        ordering = ['full_name']
+        ordering = ['tabel_number']
 
     def __str__(self):
         return f'{self.full_name} (таб. №{self.tabel_number})'

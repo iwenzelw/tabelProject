@@ -22,6 +22,7 @@
             <option value="Отдел Водителей">Отдел Водителей</option>
             <option value="Отдел ИТР">Отдел ИТР</option>
             <option value="Отдел логистики">Отдел логистики</option>
+            <option value="Строительство">Строительство</option>
         </select>
         <select id="statusFilter" class="form-control">
             <option value="all">Все статусы</option>
@@ -36,7 +37,11 @@
         <table class="emp-table" id="employeesTable">
             <thead>
                 <tr>
-                    <th style="text-align: center; width: 80px;">Таб. №</th>
+                    <th style="text-align: center; width: 95px; cursor: pointer; user-select: none;"
+                        onclick="sortEmployeesByTabel()"
+                        title="Нажмите для сортировки по табельному номеру">
+                        Таб. № <span id="tabelSortIcon">↑</span>
+                    </th>
                     <th>ФИО / Контакты</th>
                     <th>Должность</th>
                     <th>Подразделение</th>
@@ -143,6 +148,7 @@
                         <option value="DD">Отдел Водителей</option>
                         <option value="ETD">Отдел ИТР</option>
                         <option value="logistics">Отдел логистики</option>
+                        <option value="Строительство">Строительство</option>
                     </select>
                 </div>
             </div>

@@ -1,6 +1,6 @@
 import calendar
 from datetime import date
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from application.employees.models import Employee
@@ -31,17 +31,42 @@ DEPARTMENTS_RU = {
 
 @login_required
 def index(request):
+    """Главная страница с реальной статистикой сотрудников на сегодня."""
     today = date.today()
     active_employees = Employee.objects.exclude(status='dismissed')
 
+    # Проверяем отметки в табеле конкретно на сегодняшнюю дату
+    today_records = {
+        rec.employee_id: rec.code.strip().upper()
+        for rec in TimeRecord.objects.filter(employee__in=active_employees, date=today)
+    }
+
+    total_count = active_employees.count()
+    present_count = 0
+    vacation_count = 0
+    sick_count = 0
+
+    for emp in active_employees:
+        code_today = today_records.get(emp.id)
+        if code_today == 'ОТ' or (not code_today and emp.status == 'vacation'):
+            vacation_count += 1
+        elif code_today == 'Б' or (not code_today and emp.status == 'sick'):
+            sick_count += 1
+        else:
+            present_count += 1
+
     context = {
         'current_month_name': MONTHS_RU.get(today.month, 'Декабрь'),
+        'current_month': today.month,
         'current_year': today.year,
+        'months_list': MONTHS_RU.items(),
+        'years_list': YEARS_RU.items(),
+        'departments_list': DEPARTMENTS_RU.items(),
         'stats': {
-            'total': active_employees.count(),
-            'present': active_employees.filter(status='active').count(),
-            'vacation': active_employees.filter(status='vacation').count(),
-            'sick': active_employees.filter(status='sick').count(),
+            'total': total_count,
+            'present': present_count,
+            'vacation': vacation_count,
+            'sick': sick_count,
         }
     }
     return render(request, 'main/index.html', context)
@@ -148,6 +173,7 @@ def tabel(request):
             'full_name': emp.full_name,
             'position': emp.position,
             'tabel_number': emp.tabel_number,
+            'status': emp.status,
             'payment_type': emp.payment_type,
             'rate_amount': str(emp.rate_amount),
             'rate_display': emp.get_formatted_rate(),
@@ -173,3 +199,89 @@ def tabel(request):
         'employees': employees_data,
     }
     return render(request, 'main/tabel.html', context)
+
+@login_required
+def payslip(request, emp_id):
+    """Расчётный лист (квиток) по зарплате сотрудника за выбранный месяц."""
+    emp = get_object_or_404(Employee, id=emp_id)
+
+    try:
+        month = int(request.GET.get('month', date.today().month))
+        year = int(request.GET.get('year', date.today().year))
+    except ValueError:
+        month, year = date.today().month, date.today().year
+
+    # Считаем норму рабочих дней в выбранном месяце
+    _, num_days = calendar.monthrange(year, month)
+    norm_days = sum(1 for day in range(1, num_days + 1) if calendar.weekday(year, month, day) < 5)
+
+    # Получаем все записи табеля сотрудника за выбранный месяц
+    records = TimeRecord.objects.filter(
+        employee=emp,
+        date__year=year,
+        date__month=month
+    )
+
+    worked_days = 0
+    worked_hours = 0.0
+    vacation_days = 0
+    sick_days = 0
+    trip_days = 0
+    absent_days = 0
+
+    for rec in records:
+        code = rec.code.strip().upper()
+        hrs = float(rec.hours)
+        if hrs > 0:
+            worked_days += 1
+            worked_hours += hrs
+        elif code == 'ОТ':
+            vacation_days += 1
+        elif code == 'Б':
+            sick_days += 1
+        elif code == 'К':
+            trip_days += 1
+        elif code in ('НН', 'ПР'):
+            absent_days += 1
+
+    # Расчёт начисленной суммы (Gross)
+    rate_amount = float(emp.rate_amount)
+    if emp.payment_type == 'salary':
+        accrued = (rate_amount / norm_days) * worked_days if norm_days > 0 else 0
+        calc_formula = f'{round(rate_amount):,} ₽ / {norm_days} раб. дн. × {worked_days} дн.'.replace(',', ' ')
+    elif emp.payment_type == 'hourly':
+        accrued = rate_amount * worked_hours
+        calc_formula = f'{round(rate_amount):,} ₽/час × {worked_hours:g} ч.'.replace(',', ' ')
+    elif emp.payment_type == 'daily':
+        accrued = rate_amount * worked_days
+        calc_formula = f'{round(rate_amount):,} ₽/сутки × {worked_days} дн.'.replace(',', ' ')
+    else:
+        accrued = 0
+        calc_formula = '—'
+
+    accrued = round(accrued, 2)
+    ndfl = round(accrued * 0.13)  # НДФЛ 13% округляется до целых рублей по НК РФ
+    net_pay = round(accrued - ndfl, 2)
+
+    def fmt_money(val):
+        return f'{val:,.2f}'.replace(',', ' ').replace('.', ',')
+
+    context = {
+        'emp': emp,
+        'month': month,
+        'year': year,
+        'month_name': MONTHS_RU.get(month, 'Декабрь'),
+        'norm_days': norm_days,
+        'worked_days': worked_days,
+        'worked_hours': int(worked_hours) if worked_hours.is_integer() else round(worked_hours, 1),
+        'vacation_days': vacation_days,
+        'sick_days': sick_days,
+        'trip_days': trip_days,
+        'absent_days': absent_days,
+        'calc_formula': calc_formula,
+        'accrued_fmt': fmt_money(accrued),
+        'ndfl_fmt': fmt_money(ndfl),
+        'net_pay_fmt': fmt_money(net_pay),
+    }
+    return render(request, 'main/payslip.html', context)
+

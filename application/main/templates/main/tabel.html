@@ -37,9 +37,20 @@
             </form>
 
             <button type="button" class="btn" onclick="window.print()">🖨️ Печать (A4)</button>
-            <button type="submit" form="tabel-form" class="btn btn-primary">💾 Сохранить табель</button>
+
         </div>
+
+
+
     </div>
+
+<!-- Панель управления таблицей (расположена прямо над сеткой табеля и скрывается при печати) -->
+    <div class="controls" style="justify-content: flex-start; margin-bottom: 12px; padding: 10px 12px; background-color: #f8fafc; border: 1px solid var(--border-color); border-radius: 6px; flex-wrap: wrap;">
+        <button type="button" class="btn" onclick="fillBySchedule()">⚡ Заполнить по графику</button>
+        <button type="button" class="btn" style="color: #dc2626; border-color: #fecaca;" onclick="clearTabel()">🧹 Очистить табель</button>
+        <button type="submit" form="tabel-form" class="btn btn-primary" style="margin-left: auto;">💾 Сохранить табель</button>
+    </div>
+
 
     <form id="tabel-form" method="post">
         {% csrf_token %}
@@ -64,7 +75,8 @@
                 </thead>
                 <tbody>
                     {% for emp in employees %}
-                    <tr data-payment-type="{{ emp.payment_type }}"
+                    <tr data-status="{{ emp.status }}"
+                        data-payment-type="{{ emp.payment_type }}"
                         data-rate-amount="{{ emp.rate_amount }}"
                         data-norm-days="{{ norm_days }}">
                         <td class="sticky-col-num">{{ forloop.counter }}</td>
@@ -86,7 +98,13 @@
 
                         <td class="summary-col total-days">{{ emp.total_days }}</td>
                         <td class="summary-col total-hours">{{ emp.total_hours }}</td>
-                        <td class="summary-col total-pay">{{ emp.total_pay }} ₽</td>
+                        <td class="summary-col total-pay">
+    <a href="{% url 'main:payslip' emp.id %}?month={{ selected_month }}&year={{ selected_year }}"
+       title="Открыть расчётный лист сотрудника"
+       style="color: var(--primary-color); text-decoration: none; border-bottom: 1px dashed var(--primary-color);">
+        {{ emp.total_pay }} ₽
+    </a>
+</td>
                     </tr>
                     {% empty %}
                     <tr>

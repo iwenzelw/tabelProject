@@ -145,3 +145,83 @@ document.addEventListener('DOMContentLoaded', () => {
         if (statusFilter) statusFilter.addEventListener('change', filterEmployees);
     }
 });
+
+function fillBySchedule() {
+    const rows = document.querySelectorAll('#tabel-form tbody tr[data-payment-type]');
+    if (!rows.length) return;
+
+    let filledCells = 0;
+
+    rows.forEach(row => {
+        const empStatus = row.dataset.status || 'active';
+        const inputs = row.querySelectorAll('.day-input');
+
+        inputs.forEach(input => {
+            // Заполняем только пустые ячейки, не затирая уже введённые данные
+            if (input.value.trim() === '') {
+                const td = input.closest('td');
+                const isWeekend = td && td.classList.contains('weekend');
+
+                if (isWeekend) {
+                    input.value = 'В';
+                } else if (empStatus === 'vacation') {
+                    input.value = 'ОТ';
+                } else if (empStatus === 'sick') {
+                    input.value = 'Б';
+                } else {
+                    input.value = '8';
+                }
+                filledCells++;
+            }
+        });
+
+        // Сразу пересчитываем дни, часы и начисление по строке
+        recalculateRow(row);
+    });
+
+    if (filledCells === 0) {
+        alert('Все ячейки в текущем табеле уже заполнены.');
+    }
+}
+
+function clearTabel() {
+    const rows = document.querySelectorAll('#tabel-form tbody tr[data-payment-type]');
+    if (!rows.length) return;
+
+    if (!confirm('Очистить все ячейки в текущем табеле? (Для окончательного удаления из базы нажмите «Сохранить табель» после очистки).')) {
+        return;
+    }
+
+    rows.forEach(row => {
+        const inputs = row.querySelectorAll('.day-input');
+        inputs.forEach(input => {
+            input.value = '';
+        });
+        recalculateRow(row);
+    });
+}
+
+let tabelSortAsc = true;
+
+function sortEmployeesByTabel() {
+    const table = document.getElementById('employeesTable');
+    const icon = document.getElementById('tabelSortIcon');
+    if (!table) return;
+
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr[data-dept]'));
+    if (!rows.length) return;
+
+    tabelSortAsc = !tabelSortAsc;
+    if (icon) icon.textContent = tabelSortAsc ? '↑' : '↓';
+
+    rows.sort((a, b) => {
+        const valA = a.cells[0].textContent.trim();
+        const valB = b.cells[0].textContent.trim();
+        return tabelSortAsc
+            ? valA.localeCompare(valB, undefined, { numeric: true })
+            : valB.localeCompare(valA, undefined, { numeric: true });
+    });
+
+    rows.forEach(row => tbody.appendChild(row));
+}

@@ -1,97 +1,80 @@
 {% extends 'main/base.html' %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}Главная — {{ company.company_name|default:"Учёт рабочего времени" }}{% endblock %}
 
 {% block content %}
-<div class="hero-banner">
-    <div>
-        <p>
-    Система учёта рабочего времени организации <strong>{{ company.company_name }}</strong>
-    {% if company.inn %}(ИНН/КПП: {{ company.inn }}){% endif %}.
-</p>
-        <p>Формирование табелей по форме Т-13, контроль явок, отпусков и больничных листов</p>
-    </div>
-    <a href="{% url 'main:tabel' %}" class="btn" style="background: #ffffff; color: #1e3a8a; font-weight: 600;">
-        Открыть текущий табель ({{ current_month_name|default:"Декабрь" }} {{ current_year|default:"2026" }}) →
-    </a>
-</div>
-
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-label">Всего сотрудников в штате</div>
-        <div class="stat-value">{{ stats.total|default:42 }}</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">На рабочем месте сегодня</div>
-        <div class="stat-value" style="color: #16a34a;">{{ stats.present|default:36 }}</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">В ежегодном отпуске</div>
-        <div class="stat-value" style="color: #d97706;">{{ stats.vacation|default:4 }}</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">На больничном</div>
-        <div class="stat-value" style="color: #4f46e5;">{{ stats.sick|default:2 }}</div>
-    </div>
-</div>
-
-<div class="dashboard-grid">
-    <div class="container-card">
-        <h2 style="font-size: 17px; margin-bottom: 14px;">📅 Открыть табель за период</h2>
-        <form action="{% url 'main:tabel' %}" method="get">
-            <div class="form-group">
-                <label for="month-select">Месяц</label>
-                <select id="month-select" name="month" class="form-control">
-                    <option value="1">Январь</option>
-                    <option value="2">Февраль</option>
-                    <option value="3">Март</option>
-                    <option value="4">Апрель</option>
-                    <option value="5">Май</option>
-                    <option value="6">Июнь</option>
-                    <option value="7">Июль</option>
-                    <option value="8">Август</option>
-                    <option value="9">Сентябрь</option>
-                    <option value="10">Октябрь</option>
-                    <option value="11">Ноябрь</option>
-                    <option value="12" selected>Декабрь</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="year-select">Год</label>
-                <select id="year-select" name="year" class="form-control">
-                    <option value="2025">2025</option>
-                    <option value="2026" selected>2026</option>
-                    <option value="2027">2027</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="dept-select">Подразделение</label>
-                <select id="department" name="department" class="form-control">
-                    <option value="all">Все подразделения</option>
-                    <option value="it">IT-отдел</option>
-                    <option value="DD">Отдел Водителей</option>
-                    <option value="ETD">Отдел ИТР</option>
-                    <option value="logistics">Отдел логистики</option>
-                </select>
-
-            </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%;">Перейти к заполнению</button>
-        </form>
-    </div>
-
-    <div class="container-card">
-        <h2 style="font-size: 17px; margin-bottom: 14px;">⚡ Быстрые действия</h2>
-        <p style="color: var(--text-muted); margin-bottom: 16px;">
-            Управляйте списком персонала, назначайте ставки или выгружайте готовый табель на печать в формате А4.
-        </p>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-            <a href="{% url 'employees:employees' %}" class="btn" style="justify-content: flex-start;">
-                👥 Управление списком сотрудников
-            </a>
-            <a href="{% url 'main:tabel' %}" class="btn" style="justify-content: flex-start;">
-                🖨️ Печать табеля за текущий месяц (форма Т-13)
-            </a>
+<div class="container">
+    <div class="hero-banner">
+        <div>
+            <h1>Добро пожаловать в систему учёта рабочего времени</h1>
+            <p>
+                Организация: <strong>{{ company.company_name }}</strong>
+                {% if company.inn %}<span>(ИНН/КПП: {{ company.inn }})</span>{% endif %} &bull;
+                Текущий период: <strong>{{ current_month_name }} {{ current_year }} г.</strong>
+            </p>
         </div>
+        <a href="{% url 'main:tabel' %}?month={{ current_month }}&year={{ current_year }}" class="btn btn-primary" style="padding: 10px 18px; font-size: 14px;">
+            Открыть табель за {{ current_month_name|lower }} &rarr;
+        </a>
+    </div>
+
+    <!-- Реальная сводка по сотрудникам из базы данных -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-title">Всего сотрудников в штате</div>
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-desc">Активные карточки в базе</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-title">На рабочем месте</div>
+            <div class="stat-value" style="color: #16a34a;">{{ stats.present }}</div>
+            <div class="stat-desc">Работают по графику</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-title">В отпуске</div>
+            <div class="stat-value" style="color: #d97706;">{{ stats.vacation }}</div>
+            <div class="stat-desc">Ежегодный / учебный отпуск</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-title">На больничном</div>
+            <div class="stat-value" style="color: #2563eb;">{{ stats.sick }}</div>
+            <div class="stat-desc">Временная нетрудоспособность</div>
+        </div>
+    </div>
+
+    <!-- Быстрый переход к табелю за нужный период -->
+    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 20px;">
+        <h2 style="font-size: 16px; margin-bottom: 12px; color: #1e293b;">Быстрый переход к табелю учёта рабочего времени</h2>
+        <form method="get" action="{% url 'main:tabel' %}" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0; min-width: 160px;">
+                <label for="month">Месяц</label>
+                <select id="month" name="month" class="form-control">
+                    {% for m_num, m_name in months_list %}
+                        <option value="{{ m_num }}" {% if m_num == current_month %}selected{% endif %}>{{ m_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0; min-width: 120px;">
+                <label for="year">Год</label>
+                <select id="year" name="year" class="form-control">
+                    {% for y_num, y_name in years_list %}
+                        <option value="{{ y_num }}" {% if y_num == current_year %}selected{% endif %}>{{ y_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0; min-width: 200px;">
+                <label for="department">Подразделение</label>
+                <select id="department" name="department" class="form-control">
+                    {% for d_key, d_name in departments_list %}
+                        <option value="{{ d_key }}">{{ d_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="height: 38px;">Сформировать табель</button>
+        </form>
     </div>
 </div>
 {% endblock %}

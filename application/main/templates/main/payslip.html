@@ -1,0 +1,93 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Расчётный лист — {{ emp.full_name }} ({{ month_name }} {{ year }}){% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 780px;">
+    <div class="doc-header" style="margin-bottom: 20px;">
+        <div class="doc-title">
+            <h1>Расчётный лист за {{ month_name|lower }} {{ year }} г.</h1>
+            <div class="doc-meta">Организация: <strong>{{ company.company_name }}</strong> {% if company.inn %}(ИНН/КПП: {{ company.inn }}){% endif %}</div>
+        </div>
+        <div class="controls">
+            <a href="{% url 'main:tabel' %}?month={{ month }}&year={{ year }}" class="btn">← Назад в табель</a>
+            <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Печать квитка</button>
+        </div>
+    </div>
+
+    <!-- Карточка реквизитов сотрудника -->
+    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 6px; padding: 16px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px;">
+        <div>
+            <div style="color: #64748b; font-size: 11px; text-transform: uppercase;">Сотрудник</div>
+            <div style="font-size: 15px; font-weight: 700; margin-top: 2px;">{{ emp.full_name }}</div>
+            <div style="color: #475569; margin-top: 2px;">Табельный номер: <strong>{{ emp.tabel_number }}</strong></div>
+        </div>
+        <div>
+            <div style="color: #64748b; font-size: 11px; text-transform: uppercase;">Должность и ставка</div>
+            <div style="font-weight: 600; margin-top: 2px;">{{ emp.position }} ({{ emp.get_department_display }})</div>
+            <div style="color: #475569; margin-top: 2px;">Оплата: <strong>{{ emp.get_formatted_rate }}</strong> &bull; Норма: {{ norm_days }} дн.</div>
+        </div>
+    </div>
+
+    <!-- Таблица 1: Начисления -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; text-align: left; font-size: 13px;">
+        <thead>
+            <tr style="background: #f1f5f9;">
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color);">1. Начислено (вид выплаты)</th>
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: center; width: 90px;">Дни / Часы</th>
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color);">Расчёт</th>
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right; width: 130px;">Сумма (₽)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color);">{{ emp.get_payment_type_display }}</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: center;">{{ worked_days }} дн. / {{ worked_hours }} ч.</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); color: #64748b;">{{ calc_formula }}</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right; font-weight: 600;">{{ accrued_fmt }}</td>
+            </tr>
+            <tr style="background: #f8fafc; font-weight: 700;">
+                <td colspan="3" style="padding: 8px 12px; border: 1px solid var(--border-color);">Всего начислено:</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right;">{{ accrued_fmt }} ₽</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Таблица 2: Удержания -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; text-align: left; font-size: 13px;">
+        <thead>
+            <tr style="background: #f1f5f9;">
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color);">2. Удержано</th>
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color);">Основание / ставка</th>
+                <th style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right; width: 130px;">Сумма (₽)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color);">Налог на доходы физических лиц (НДФЛ)</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); color: #64748b;">13% от налоговой базы</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right; color: #b91c1c;">{{ ndfl_fmt }}</td>
+            </tr>
+            <tr style="background: #f8fafc; font-weight: 700;">
+                <td colspan="2" style="padding: 8px 12px; border: 1px solid var(--border-color);">Всего удержано:</td>
+                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right;">{{ ndfl_fmt }} ₽</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Итого к выплате -->
+    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+        <span style="font-size: 15px; font-weight: 700; color: #1e3a8a;">Итого к выплате на руки:</span>
+        <span style="font-size: 20px; font-weight: 800; color: #1d4ed8;">{{ net_pay_fmt }} ₽</span>
+    </div>
+
+    <!-- Справка по неотработанному времени -->
+    <div style="font-size: 12px; color: #64748b; display: flex; gap: 18px; flex-wrap: wrap; border-top: 1px dashed #cbd5e1; padding-top: 12px;">
+        <span>Справочно за месяц:</span>
+        <span>Отпуск (ОТ): <strong>{{ vacation_days }} дн.</strong></span>
+        <span>Больничный (Б): <strong>{{ sick_days }} дн.</strong></span>
+        <span>Командировка (К): <strong>{{ trip_days }} дн.</strong></span>
+        <span>Неявки (НН): <strong>{{ absent_days }} дн.</strong></span>
+    </div>
+</div>
+{% endblock %}
