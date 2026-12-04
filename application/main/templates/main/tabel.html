@@ -1,0 +1,133 @@
+{% extends 'main/base.html' %}
+
+{% block title %}{{ title }} — {{ month_name }} {{ year }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="doc-header">
+        <div class="doc-title">
+            <h1>{{ title }} (Форма Т-13)</h1>
+            <div class="doc-meta">
+                Организация: <strong>{{ company_name|default:"ООО «Европейский»" }}</strong> &bull;
+                Подразделение: <strong>{{ department|default:"Все подразделения" }}</strong> &bull;
+                Период: <strong>{{ month_name|default:"Декабрь" }} {{ year|default:"2026" }}</strong>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button type="button" class="btn" onclick="window.print()">🖨️ Печать (A4)</button>
+            <button type="submit" form="tabel-form" class="btn btn-primary">💾 Сохранить табель</button>
+        </div>
+    </div>
+
+    <form id="tabel-form" method="post">
+        {% csrf_token %}
+        <div class="table-wrapper">
+            <table id="tabelTable">
+                <thead>
+                    <tr>
+                        <th rowspan="2" class="sticky-col-num">№</th>
+                        <th rowspan="2" class="sticky-col-name">ФИО сотрудника / Должность</th>
+                        <th rowspan="2">Таб. №</th>
+                        <th colspan="{{ days_in_month|length|default:31 }}">Отметки о явках и неявках по числам месяца</th>
+                        <th colspan="2">Итого за месяц</th>
+                    </tr>
+                    <tr>
+                        {% for day in days_in_month %}
+                            <th class="day-cell {% if day.is_weekend %}weekend{% endif %}">{{ day.num }}</th>
+                        {% empty %}
+                            {% for i in "1234567890123456789012345678901"|make_list %}
+                                <th class="day-cell {% if forloop.counter == 5 or forloop.counter == 6 or forloop.counter == 12 or forloop.counter == 13 or forloop.counter == 19 or forloop.counter == 20 or forloop.counter == 26 or forloop.counter == 27 %}weekend{% endif %}">
+                                    {{ forloop.counter }}
+                                </th>
+                            {% endfor %}
+                        {% endfor %}
+                        <th class="summary-col" title="Отработано дней">Дни</th>
+                        <th class="summary-col" title="Отработано часов">Часы</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr class="emp-row">
+                        <td class="sticky-col-num">{{ forloop.counter }}</td>
+                        <td class="sticky-col-name">
+                            <strong>{{ emp.full_name }}</strong>
+                            <span class="emp-position">{{ emp.position }}</span>
+                        </td>
+                        <td>{{ emp.tabel_number }}</td>
+
+                        {% for cell in emp.days %}
+                        <td class="day-cell {% if cell.is_weekend %}weekend{% elif cell.code == 'ОТ' %}status-vacation{% elif cell.code == 'Б' %}status-sick{% endif %}">
+                            <input type="text"
+                                   class="day-input"
+                                   name="cell_{{ emp.id }}_{{ cell.day }}"
+                                   value="{{ cell.value }}"
+                                   maxlength="4">
+                        </td>
+                        {% endfor %}
+
+                        <td class="summary-col total-days">{{ emp.total_days }}</td>
+                        <td class="summary-col total-hours">{{ emp.total_hours }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr class="emp-row">
+                        <td class="sticky-col-num">1</td>
+                        <td class="sticky-col-name">
+                            <strong>Иванов Иван Иванович</strong>
+                            <span class="emp-position">Ведущий инженер</span>
+                        </td>
+                        <td>0014</td>
+                        {% for i in "1234567890123456789012345678901"|make_list %}
+                            {% if forloop.counter == 5 or forloop.counter == 6 or forloop.counter == 12 or forloop.counter == 13 or forloop.counter == 19 or forloop.counter == 20 or forloop.counter == 26 or forloop.counter == 27 %}
+                                <td class="day-cell weekend"><input type="text" class="day-input" value="В"></td>
+                            {% elif forloop.counter >= 14 and forloop.counter <= 18 %}
+                                <td class="day-cell status-vacation"><input type="text" class="day-input" value="ОТ"></td>
+                            {% else %}
+                                <td class="day-cell"><input type="text" class="day-input" value="8"></td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="summary-col total-days">18</td>
+                        <td class="summary-col total-hours">144</td>
+                    </tr>
+                    <tr class="emp-row">
+                        <td class="sticky-col-num">2</td>
+                        <td class="sticky-col-name">
+                            <strong>Петрова Анна Сергеевна</strong>
+                            <span class="emp-position">Главный бухгалтер</span>
+                        </td>
+                        <td>0027</td>
+                        {% for i in "1234567890123456789012345678901"|make_list %}
+                            {% if forloop.counter == 5 or forloop.counter == 6 or forloop.counter == 12 or forloop.counter == 13 or forloop.counter == 19 or forloop.counter == 20 or forloop.counter == 26 or forloop.counter == 27 %}
+                                <td class="day-cell weekend"><input type="text" class="day-input" value="В"></td>
+                            {% elif forloop.counter == 9 or forloop.counter == 10 %}
+                                <td class="day-cell status-sick"><input type="text" class="day-input" value="Б"></td>
+                            {% else %}
+                                <td class="day-cell"><input type="text" class="day-input" value="8"></td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="summary-col total-days">21</td>
+                        <td class="summary-col total-hours">168</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    <div class="footer-section">
+        <div class="legend">
+            <div class="legend-item"><span>8</span> Явка (часы)</div>
+            <div class="legend-item"><span class="weekend">В</span> Выходной</div>
+            <div class="legend-item"><span class="status-vacation">ОТ</span> Отпуск</div>
+            <div class="legend-item"><span class="status-sick">Б</span> Больничный</div>
+            <div class="legend-item"><span>К</span> Командировка</div>
+            <div class="legend-item"><span>НН</span> Неявка</div>
+        </div>
+
+        <div class="signatures">
+            <div>Ответственное лицо: <span class="sig-line"></span> / Расшифровка /</div>
+            <div>Руководитель отдела: <span class="sig-line"></span> / Расшифровка /</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

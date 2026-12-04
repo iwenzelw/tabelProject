@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Учёт рабочего времени{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="{% url 'main:index' %}" class="navbar-brand">
+        📋 ТабельУчёт
+    </a>
+    <nav class="navbar-nav">
+        <a href="{% url 'main:index' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'main:index' %}active{% endif %}">
+            Главная
+        </a>
+        <a href="{% url 'main:tabel' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'main:tabel' %}active{% endif %}">
+            Табель (Т-13)
+        </a>
+        <a href="{% url 'main:employees' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'main:employees' %}active{% endif %}">
+            Сотрудники
+        </a>
+    </nav>
+</header>
+
+<main class="main-wrapper">
+    {% if messages %}
+    <div class="messages-list">
+        {% for message in messages %}
+            <div class="alert">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+{% block modals %}{% endblock %}
+
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
