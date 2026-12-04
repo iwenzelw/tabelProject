@@ -4,11 +4,20 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from application.employees.models import Employee
 from .models import TimeRecord
+from application.company.models import CompanySettings
+
 
 MONTHS_RU = {
     1: 'Январь', 2: 'Февраль', 3: 'Март', 4: 'Апрель',
     5: 'Май', 6: 'Июнь', 7: 'Июль', 8: 'Август',
     9: 'Сентябрь', 10: 'Октябрь', 11: 'Ноябрь', 12: 'Декабрь'
+}
+
+YEARS_RU = {
+    2026: '2026',
+    2027: '2027',
+    2028: '2028',
+    2029: '2029',
 }
 
 DEPARTMENTS_RU = {
@@ -54,14 +63,17 @@ def tabel(request):
                 if len(parts) == 3:
                     emp_id, day_num = int(parts[1]), int(parts[2])
                     clean_val = value.strip().upper()
+                    record_date = date(year, month, day_num)
                     if clean_val:
-                        record_date = date(year, month, day_num)
                         TimeRecord.objects.update_or_create(
                             employee_id=emp_id,
                             date=record_date,
                             defaults={'code': clean_val}
                         )
                         saved_count += 1
+                    else:
+                        # Если ячейку очистили вручную — удаляем старую запись из БД
+                        TimeRecord.objects.filter(employee_id=emp_id, date=record_date).delete()
         messages.success(request, f'Табель успешно сохранён (обновлено ячеек: {saved_count})!')
         return redirect(request.get_full_path())
 
@@ -105,8 +117,8 @@ def tabel(request):
                 val = rec.code
                 hours = float(rec.hours)
             else:
-                val = 'В' if is_wknd else '8'
-                hours = 0.0 if is_wknd else 8.0
+                val = ''
+                hours = 0.0
 
             if hours > 0:
                 total_days += 1
@@ -144,10 +156,16 @@ def tabel(request):
         })
 
     context = {
-        'company_name': 'ООО «Вектор Технологий»',
+        'company': CompanySettings.get_solo(),
         'department': DEPARTMENTS_RU.get(dept_key, 'Все подразделения'),
         'month_name': MONTHS_RU.get(month, 'Декабрь'),
         'year': year,
+        'selected_month': month,
+        'selected_year': year,
+        'selected_dept': dept_key,
+        'months_list': MONTHS_RU.items(),
+        'years_list': YEARS_RU.items(),
+        'departments_list': DEPARTMENTS_RU.items(),
         'norm_days': norm_days,
         'days_in_month': days_in_month,
         'employees': employees_data,

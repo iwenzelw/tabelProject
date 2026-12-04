@@ -23,7 +23,6 @@
             <option value="Отдел ИТР">Отдел ИТР</option>
             <option value="Отдел логистики">Отдел логистики</option>
         </select>
-
         <select id="statusFilter" class="form-control">
             <option value="all">Все статусы</option>
             <option value="Работает">Работает</option>
@@ -73,21 +72,33 @@
                         </span>
                     </td>
                     <td style="text-align: right;">
-                        <button type="button"
-                                class="btn btn-sm"
-                                data-id="{{ emp.id }}"
-                                data-name="{{ emp.full_name }}"
-                                data-tabel="{{ emp.tabel_number }}"
-                                data-position="{{ emp.position }}"
-                                data-department="{{ emp.department }}"
-                                data-payment-type="{{ emp.payment_type }}"
-                                data-rate-amount="{{ emp.rate_amount }}"
-                                data-status="{{ emp.status }}"
-                                data-phone="{{ emp.phone|default:'' }}"
-                                data-email="{{ emp.email|default:'' }}"
-                                onclick="openEditEmployee(this)">
-                            Изменить
-                        </button>
+                        <div style="display: inline-flex; gap: 6px; align-items: center;">
+                            <button type="button"
+                                    class="btn btn-sm"
+                                    data-id="{{ emp.id }}"
+                                    data-name="{{ emp.full_name }}"
+                                    data-tabel="{{ emp.tabel_number }}"
+                                    data-position="{{ emp.position }}"
+                                    data-department="{{ emp.department }}"
+                                    data-payment-type="{{ emp.payment_type }}"
+                                    data-rate-amount="{{ emp.rate_amount }}"
+                                    data-status="{{ emp.status }}"
+                                    data-phone="{{ emp.phone|default:'' }}"
+                                    data-email="{{ emp.email|default:'' }}"
+                                    onclick="openEditEmployee(this)">
+                                Изменить
+                            </button>
+
+                            <form method="post"
+                                  action="{% url 'employees:delete_employee' emp.id %}"
+                                  style="display: inline;"
+                                  onsubmit="return confirm('Удалить сотрудника «{{ emp.full_name }}» и все его записи в табеле?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm" style="color: #dc2626; border-color: #fecaca;" title="Удалить сотрудника">
+                                    ✕
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}
@@ -133,7 +144,6 @@
                         <option value="ETD">Отдел ИТР</option>
                         <option value="logistics">Отдел логистики</option>
                     </select>
-
                 </div>
             </div>
 

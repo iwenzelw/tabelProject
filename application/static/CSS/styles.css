@@ -75,6 +75,25 @@ body {
     background: #eff6ff;
 }
 
+.brand {
+    font-weight: 800;
+    font-size: 18px;
+    color: #0f172a;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: -0.01em;
+    transition: color 0.15s;
+}
+
+.brand:hover {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+
+
 .main-wrapper {
     max-width: 1400px;
     margin: 24px auto;

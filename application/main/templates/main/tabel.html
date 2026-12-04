@@ -8,13 +8,34 @@
         <div class="doc-title">
             <h1>Табель учёта рабочего времени</h1>
             <div class="doc-meta">
-                Организация: <strong>{{ company_name }}</strong> &bull;
+                Организация: <strong>{{ company.company_name }}</strong>
+                {% if company.inn %}<span>(ИНН/КПП: {{ company.inn }})</span>{% endif %} &bull;
                 Подразделение: <strong>{{ department }}</strong> &bull;
                 Период: <strong>{{ month_name }} {{ year }}</strong> (норма: {{ norm_days }} раб. дн.)
             </div>
         </div>
 
-        <div class="controls">
+        <div class="controls" style="flex-wrap: wrap;">
+            <form method="get" action="{% url 'main:tabel' %}" style="display: inline-flex; gap: 6px; align-items: center;">
+                <select name="month" class="form-control" style="padding: 6px 10px; font-size: 13px;">
+                    {% for m_num, m_name in months_list %}
+                        <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="year" class="form-control" style="padding: 6px 10px; font-size: 13px;">
+                {% for y_num, y_name in years_list %}
+                    <option value="{{ y_num }}" {% if y_num == selected_year %}selected{% endif %}>{{ y_name }}</option>
+                {% endfor %}
+</select>
+
+                <select name="department" class="form-control" style="padding: 6px 10px; font-size: 13px;">
+                    {% for d_key, d_name in departments_list %}
+                        <option value="{{ d_key }}" {% if d_key == selected_dept %}selected{% endif %}>{{ d_name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn">Показать</button>
+            </form>
+
             <button type="button" class="btn" onclick="window.print()">🖨️ Печать (A4)</button>
             <button type="submit" form="tabel-form" class="btn btn-primary">💾 Сохранить табель</button>
         </div>
@@ -90,9 +111,20 @@
         </div>
 
         <div class="signatures">
-            <div>Ответственное лицо: <span class="sig-line"></span> / Расшифровка /</div>
-            <div>Руководитель отдела: <span class="sig-line"></span> / Расшифровка /</div>
+        <div>
+            {{ company.responsible_position|default:"Ответственное лицо" }}:
+            <span class="sig-line"></span>
+            / {{ company.responsible_name|default:"________________" }} /
         </div>
+        <div>
+            {{ company.director_position|default:"Руководитель организации" }}:
+            <span class="sig-line"></span>
+            / {{ company.director_name|default:"________________" }} /
+        </div>
+    </div>
+
+
+
     </div>
 </div>
 {% endblock %}

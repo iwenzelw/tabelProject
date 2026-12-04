@@ -10,9 +10,9 @@
 <body>
 
 <header class="navbar">
-    <a href="{% url 'main:index' %}" class="navbar-brand">
-        📋 ТабельУчёт
-    </a>
+   <a href="{% url 'main:index' %}" class="brand">
+    📊 <span>{{ company.company_name|default:"ТабельПро" }}</span>
+</a>
     <nav class="navbar-nav">
         <a href="{% url 'main:index' %}"
            class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">
@@ -26,6 +26,10 @@
            class="nav-link {% if request.resolver_match.url_name == 'employees' %}active{% endif %}">
             Сотрудники
         </a>
+        <a href="{% url 'company:settings' %}" class="nav-link {% if request.resolver_match.view_name == 'company:settings' %}active{% endif %}">
+            Организация
+        </a>
+
     </nav>
 </header>
 

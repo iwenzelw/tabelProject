@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.db import IntegrityError
+from django.views.decorators.http import require_POST
 from .models import Employee
 
 
@@ -39,8 +40,8 @@ def employees(request):
                     tabel_number=tabel_number,
                     position=position,
                     department=department,
-                    payment_type = payment_type,
-                    rate_amount = rate_amount,
+                    payment_type=payment_type,
+                    rate_amount=rate_amount,
                     status=status,
                     email=email,
                     phone=phone,
@@ -59,3 +60,13 @@ def employees(request):
         'employees': employees_list,
     }
     return render(request, 'employees/employees.html', context)
+
+
+@require_POST
+def delete_employee(request, emp_id):
+    """Безопасное удаление карточки сотрудника."""
+    emp = get_object_or_404(Employee, id=emp_id)
+    full_name = emp.full_name
+    emp.delete()
+    messages.success(request, f'Сотрудник «{full_name}» удалён из базы.')
+    return redirect('employees:employees')

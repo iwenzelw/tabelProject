@@ -1,0 +1,61 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Настройки организации — Учёт рабочего времени{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 760px;">
+    <div class="doc-header">
+        <div class="doc-title">
+            <h1>Профиль организации</h1>
+            <div class="doc-meta">Реквизиты и подписанты, которые автоматически выводятся в табеле Т-13</div>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'company:settings' %}">
+        {% csrf_token %}
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="companyName">Наименование организации *</label>
+                <input type="text" id="companyName" name="company_name" class="form-control" value="{{ company.company_name }}" required>
+            </div>
+            <div class="form-group">
+                <label for="companyInn">ИНН / КПП</label>
+                <input type="text" id="companyInn" name="inn" class="form-control" value="{{ company.inn }}" placeholder="7701234567 / 770101001">
+            </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+        <h3 style="font-size: 15px; margin-bottom: 14px; color: #334155;">Ответственное лицо (составитель табеля)</h3>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="respPos">Должность</label>
+                <input type="text" id="respPos" name="responsible_position" class="form-control" value="{{ company.responsible_position }}">
+            </div>
+            <div class="form-group">
+                <label for="respName">ФИО (расшифровка подписи)</label>
+                <input type="text" id="respName" name="responsible_name" class="form-control" value="{{ company.responsible_name }}" placeholder="Смирнова Е.В.">
+            </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+        <h3 style="font-size: 15px; margin-bottom: 14px; color: #334155;">Руководитель организации / подразделения</h3>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="dirPos">Должность</label>
+                <input type="text" id="dirPos" name="director_position" class="form-control" value="{{ company.director_position }}">
+            </div>
+            <div class="form-group">
+                <label for="dirName">ФИО (расшифровка подписи)</label>
+                <input type="text" id="dirName" name="director_name" class="form-control" value="{{ company.director_name }}" placeholder="Иванов А.П.">
+            </div>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary">💾 Сохранить настройки</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
