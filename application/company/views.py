@@ -1,8 +1,9 @@
 from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from .models import CompanySettings
 
-
+@login_required
 def company_settings(request):
     settings_obj = CompanySettings.get_solo()
 

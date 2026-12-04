@@ -1,10 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
 from django.views.decorators.http import require_POST
 from .models import Employee
 
-
+@login_required
 def employees(request):
     """Список сотрудников, создание и редактирование карточек."""
     if request.method == 'POST':
@@ -61,7 +62,7 @@ def employees(request):
     }
     return render(request, 'employees/employees.html', context)
 
-
+@login_required
 @require_POST
 def delete_employee(request, emp_id):
     """Безопасное удаление карточки сотрудника."""

@@ -2,6 +2,7 @@ import calendar
 from datetime import date
 from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from application.employees.models import Employee
 from .models import TimeRecord
 from application.company.models import CompanySettings
@@ -28,7 +29,7 @@ DEPARTMENTS_RU = {
     'logistics': 'Отдел логистики',
 }
 
-
+@login_required
 def index(request):
     today = date.today()
     active_employees = Employee.objects.exclude(status='dismissed')
@@ -46,6 +47,7 @@ def index(request):
     return render(request, 'main/index.html', context)
 
 
+@login_required
 def tabel(request):
     try:
         month = int(request.GET.get('month', date.today().month))
