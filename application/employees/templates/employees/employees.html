@@ -159,7 +159,7 @@
             <button type="button" class="modal-close" onclick="closeEmployeeModal()">&times;</button>
         </div>
 
-        <form id="employeeForm" method="post" action="{% url 'employees' %}">
+        <form id="employeeForm" method="post" action="{% url 'employees:employees' %}">
             {% csrf_token %}
             <input type="hidden" name="employee_id" value="">
 

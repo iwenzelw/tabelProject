@@ -15,15 +15,15 @@
     </a>
     <nav class="navbar-nav">
         <a href="{% url 'main:index' %}"
-           class="nav-link {% if request.resolver_match.url_name == 'main:index' %}active{% endif %}">
+           class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">
             Главная
         </a>
         <a href="{% url 'main:tabel' %}"
-           class="nav-link {% if request.resolver_match.url_name == 'main:tabel' %}active{% endif %}">
+           class="nav-link {% if request.resolver_match.url_name == 'tabel' %}active{% endif %}">
             Табель (Т-13)
         </a>
-        <a href="{% url 'main:employees' %}"
-           class="nav-link {% if request.resolver_match.url_name == 'main:employees' %}active{% endif %}">
+        <a href="{% url 'employees:employees' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'employees' %}active{% endif %}">
             Сотрудники
         </a>
     </nav>

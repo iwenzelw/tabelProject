@@ -66,14 +66,3 @@ def tabel(request):
     return render(request, 'main/tabel.html', context)
 
 
-def employees(request):
-    if request.method == 'POST':
-        full_name = request.POST.get('full_name', 'Новый сотрудник')
-        messages.success(request, f'Карточка сотрудника «{full_name}» успешно сохранена!')
-        return redirect('employees')
-
-    context = {
-        'title': 'Сотрудники — Учёт рабочего времени',
-        'employees': [],
-    }
-    return render(request, 'main/employees.html', context)
