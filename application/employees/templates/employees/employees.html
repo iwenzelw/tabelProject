@@ -1,35 +1,35 @@
 {% extends 'main/base.html' %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title|default:"Сотрудники — Учёт рабочего времени" }}{% endblock %}
 
 {% block content %}
-<div class="container-card">
+<div class="container">
     <div class="doc-header">
         <div class="doc-title">
-            <h1>Список сотрудников</h1>
-            <div class="doc-meta">Управление штатным расписанием и ставками для формирования табеля</div>
+            <h1>Сотрудники организации</h1>
+            <div class="doc-meta">Управление штатным расписанием, системами оплаты труда и контактами</div>
         </div>
         <div class="controls">
-            <button type="button" class="btn btn-primary" onclick="openEmployeeModal('add')">
-                + Добавить сотрудника
-            </button>
+            <button type="button" class="btn btn-primary" onclick="openEmployeeModal('add')">+ Добавить сотрудника</button>
         </div>
     </div>
 
     <div class="filters-bar">
-        <input type="text" id="empSearchInput" class="form-control" placeholder="🔍 Поиск по ФИО или таб. номеру...">
-        <select id="empDeptFilter" class="form-control">
-            <option value="">Все отделы</option>
+        <input type="text" id="searchInput" class="form-control" placeholder="Поиск по ФИО, табельному номеру или телефону...">
+        <select id="deptFilter" class="form-control">
+            <option value="all">Все подразделения</option>
             <option value="IT-отдел">IT-отдел</option>
-            <option value="Бухгалтерия">Бухгалтерия</option>
+            <option value="Отдел Водителей">Отдел Водителей</option>
+            <option value="Отдел ИТР">Отдел ИТР</option>
             <option value="Отдел логистики">Отдел логистики</option>
-            <option value="Отдел кадров">Отдел кадров</option>
         </select>
-        <select id="empStatusFilter" class="form-control">
-            <option value="">Все статусы</option>
-            <option value="active">Работает</option>
-            <option value="vacation">В отпуске</option>
-            <option value="sick">На больничном</option>
+
+        <select id="statusFilter" class="form-control">
+            <option value="all">Все статусы</option>
+            <option value="Работает">Работает</option>
+            <option value="В отпуске">В отпуске</option>
+            <option value="На больничном">На больничном</option>
+            <option value="Уволен">Уволен</option>
         </select>
     </div>
 
@@ -37,111 +37,63 @@
         <table class="emp-table" id="employeesTable">
             <thead>
                 <tr>
-                    <th>Таб. №</th>
-                    <th>Сотрудник</th>
+                    <th style="text-align: center; width: 80px;">Таб. №</th>
+                    <th>ФИО / Контакты</th>
                     <th>Должность</th>
                     <th>Подразделение</th>
-                    <th>Ставка</th>
+                    <th>Система оплаты</th>
                     <th>Статус</th>
                     <th style="text-align: right;">Действия</th>
                 </tr>
             </thead>
             <tbody>
                 {% for emp in employees %}
-                <tr data-dept="{{ emp.department }}" data-status="{{ emp.status }}">
-                    <td><strong>{{ emp.tabel_number }}</strong></td>
+                <tr data-dept="{{ emp.get_department_display }}" data-status="{{ emp.get_status_display }}">
+                    <td style="text-align: center; font-weight: 600;">{{ emp.tabel_number }}</td>
                     <td>
-                        <div class="emp-user">
-                            <div class="avatar-circle">{{ emp.full_name|slice:":2"|upper }}</div>
+                        <div class="emp-cell">
+                            <div class="avatar">{{ emp.get_initials }}</div>
                             <div>
                                 <strong>{{ emp.full_name }}</strong>
+                                <span class="emp-position">
+                                    {% if emp.phone %}{{ emp.phone }}{% endif %}
+                                    {% if emp.phone and emp.email %} &bull; {% endif %}
+                                    {% if emp.email %}{{ emp.email }}{% endif %}
+                                    {% if not emp.phone and not emp.email %}Контакты не указаны{% endif %}
+                                </span>
                             </div>
                         </div>
                     </td>
                     <td>{{ emp.position }}</td>
-                    <td>{{ emp.department }}</td>
-                    <td>{{ emp.rate }}</td>
+                    <td>{{ emp.get_department_display }}</td>
+                    <td><strong>{{ emp.get_formatted_rate }}</strong></td>
                     <td>
-                        {% if emp.status == 'vacation' %}
-                            <span class="badge badge-vacation">В отпуске</span>
-                        {% elif emp.status == 'sick' %}
-                            <span class="badge badge-sick">На больничном</span>
-                        {% else %}
-                            <span class="badge badge-active">Работает</span>
-                        {% endif %}
+                        <span class="badge {% if emp.status == 'active' %}badge-active{% elif emp.status == 'vacation' %}badge-vacation{% elif emp.status == 'sick' %}badge-sick{% endif %}">
+                            {{ emp.get_status_display }}
+                        </span>
                     </td>
                     <td style="text-align: right;">
-                        <button type="button" class="btn btn-sm"
-                                onclick="openEmployeeModal('edit', {
-                                    id: '{{ emp.id }}',
-                                    name: '{{ emp.full_name|escapejs }}',
-                                    tabel: '{{ emp.tabel_number|escapejs }}',
-                                    position: '{{ emp.position|escapejs }}',
-                                    department: '{{ emp.department|escapejs }}',
-                                    rate: '{{ emp.rate }}',
-                                    status: '{{ emp.status }}'
-                                })">
-                            ✏️ Изменить
+                        <button type="button"
+                                class="btn btn-sm"
+                                data-id="{{ emp.id }}"
+                                data-name="{{ emp.full_name }}"
+                                data-tabel="{{ emp.tabel_number }}"
+                                data-position="{{ emp.position }}"
+                                data-department="{{ emp.department }}"
+                                data-payment-type="{{ emp.payment_type }}"
+                                data-rate-amount="{{ emp.rate_amount }}"
+                                data-status="{{ emp.status }}"
+                                data-phone="{{ emp.phone|default:'' }}"
+                                data-email="{{ emp.email|default:'' }}"
+                                onclick="openEditEmployee(this)">
+                            Изменить
                         </button>
                     </td>
                 </tr>
                 {% empty %}
-                <!-- Демо-строки, пока база данных пуста -->
-                <tr data-dept="IT-отдел" data-status="active">
-                    <td><strong>0014</strong></td>
-                    <td>
-                        <div class="emp-user">
-                            <div class="avatar-circle">ИИ</div>
-                            <div><strong>Иванов Иван Иванович</strong></div>
-                        </div>
-                    </td>
-                    <td>Ведущий инженер</td>
-                    <td>IT-отдел</td>
-                    <td>1.0</td>
-                    <td><span class="badge badge-active">Работает</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn btn-sm"
-                                onclick="openEmployeeModal('edit', {id: '1', name: 'Иванов Иван Иванович', tabel: '0014', position: 'Ведущий инженер', department: 'IT-отдел', rate: '1.0', status: 'active'})">
-                            ✏️ Изменить
-                        </button>
-                    </td>
-                </tr>
-                <tr data-dept="Бухгалтерия" data-status="vacation">
-                    <td><strong>0027</strong></td>
-                    <td>
-                        <div class="emp-user">
-                            <div class="avatar-circle">ПА</div>
-                            <div><strong>Петрова Анна Сергеевна</strong></div>
-                        </div>
-                    </td>
-                    <td>Главный бухгалтер</td>
-                    <td>Бухгалтерия</td>
-                    <td>1.0</td>
-                    <td><span class="badge badge-vacation">В отпуске</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn btn-sm"
-                                onclick="openEmployeeModal('edit', {id: '2', name: 'Петрова Анна Сергеевна', tabel: '0027', position: 'Главный бухгалтер', department: 'Бухгалтерия', rate: '1.0', status: 'vacation'})">
-                            ✏️ Изменить
-                        </button>
-                    </td>
-                </tr>
-                <tr data-dept="Отдел логистики" data-status="sick">
-                    <td><strong>0035</strong></td>
-                    <td>
-                        <div class="emp-user">
-                            <div class="avatar-circle">СА</div>
-                            <div><strong>Сидоров Алексей Дмитриевич</strong></div>
-                        </div>
-                    </td>
-                    <td>Менеджер по логистике</td>
-                    <td>Отдел логистики</td>
-                    <td>0.5</td>
-                    <td><span class="badge badge-sick">На больничном</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn btn-sm"
-                                onclick="openEmployeeModal('edit', {id: '3', name: 'Сидоров Алексей Дмитриевич', tabel: '0035', position: 'Менеджер по логистике', department: 'Отдел логистики', rate: '0.5', status: 'sick'})">
-                            ✏️ Изменить
-                        </button>
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 24px; color: #64748b;">
+                        В базе пока нет сотрудников. Нажмите «+ Добавить сотрудника», чтобы создать первую карточку.
                     </td>
                 </tr>
                 {% endfor %}
@@ -152,11 +104,11 @@
 {% endblock %}
 
 {% block modals %}
-<div class="modal-overlay" id="employeeModal">
+<div class="modal-overlay" id="employeeModal" style="display: none;">
     <div class="modal-card">
         <div class="modal-header">
-            <h2 id="modalTitle" style="font-size: 18px;">Новый сотрудник</h2>
-            <button type="button" class="modal-close" onclick="closeEmployeeModal()">&times;</button>
+            <h2 id="modalTitle">Новый сотрудник</h2>
+            <button type="button" class="close-btn" onclick="closeEmployeeModal()">&times;</button>
         </div>
 
         <form id="employeeForm" method="post" action="{% url 'employees:employees' %}">
@@ -164,54 +116,71 @@
             <input type="hidden" name="employee_id" value="">
 
             <div class="form-group">
-                <label>ФИО сотрудника *</label>
-                <input type="text" name="full_name" class="form-control" placeholder="Например: Смирнов Олег Петрович" required>
+                <label for="empName">ФИО сотрудника *</label>
+                <input type="text" id="empName" name="full_name" class="form-control" placeholder="Иванов Иван Иванович" required>
             </div>
 
-            <div class="form-group">
-                <label>Табельный номер *</label>
-                <input type="text" name="tabel_number" class="form-control" placeholder="Например: 0042" required>
-            </div>
-
-            <div class="form-group">
-                <label>Должность *</label>
-                <input type="text" name="position" class="form-control" placeholder="Например: Разработчик" required>
-            </div>
-
-            <div class="form-group">
-                <label>Подразделение</label>
-                <select name="department" class="form-control">
-                    <option value="IT-отдел">IT-отдел</option>
-                    <option value="Бухгалтерия">Бухгалтерия</option>
-                    <option value="Отдел логистики">Отдел логистики</option>
-                    <option value="Отдел кадров">Отдел кадров</option>
-                </select>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-grid">
                 <div class="form-group">
-                    <label>Ставка</label>
-                    <select name="rate" class="form-control">
-                        <option value="1.0">1.0 (Полная)</option>
-                        <option value="0.75">0.75</option>
-                        <option value="0.5">0.5 (Полставки)</option>
-                        <option value="0.25">0.25</option>
+                    <label for="empTabel">Табельный номер *</label>
+                    <input type="text" id="empTabel" name="tabel_number" class="form-control" placeholder="0015" required>
+                </div>
+                <div class="form-group">
+                    <label for="empDept">Подразделение</label>
+                    <select id="empDept" name="department" class="form-control">
+                        <option value="it">IT-отдел</option>
+                        <option value="DD">Отдел Водителей</option>
+                        <option value="ETD">Отдел ИТР</option>
+                        <option value="logistics">Отдел логистики</option>
+                    </select>
+
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="empPos">Должность *</label>
+                <input type="text" id="empPos" name="position" class="form-control" placeholder="Инженер-программист" required>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="empPaymentType">Система оплаты</label>
+                    <select id="empPaymentType" name="payment_type" class="form-control">
+                        <option value="salary">Оклад (сумма в месяц)</option>
+                        <option value="hourly">Почасовая (сумма за час)</option>
+                        <option value="daily">Посуточная (сумма за сутки)</option>
                     </select>
                 </div>
-
                 <div class="form-group">
-                    <label>Текущий статус</label>
-                    <select name="status" class="form-control">
+                    <label for="empRateAmount">Сумма (₽) *</label>
+                    <input type="number" id="empRateAmount" name="rate_amount" class="form-control" step="0.01" min="0" placeholder="75000" required>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="empPhone">Телефон</label>
+                    <input type="tel" id="empPhone" name="phone" class="form-control" placeholder="+7 (999) 000-00-00">
+                </div>
+                <div class="form-group">
+                    <label for="empStatus">Текущий статус</label>
+                    <select id="empStatus" name="status" class="form-control">
                         <option value="active">Работает</option>
                         <option value="vacation">В отпуске</option>
                         <option value="sick">На больничном</option>
+                        <option value="dismissed">Уволен</option>
                     </select>
                 </div>
+            </div>
+
+            <div class="form-group">
+                <label for="empEmail">Email</label>
+                <input type="email" id="empEmail" name="email" class="form-control" placeholder="user@company.ru">
             </div>
 
             <div class="modal-footer">
                 <button type="button" class="btn" onclick="closeEmployeeModal()">Отмена</button>
-                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="submit" class="btn btn-primary">Сохранить карточку</button>
             </div>
         </form>
     </div>

@@ -1,31 +1,41 @@
-function openEmployeeModal(mode = 'add', data = null) {
+function openEmployeeModal(mode = 'add') {
     const modal = document.getElementById('employeeModal');
     const title = document.getElementById('modalTitle');
     const form = document.getElementById('employeeForm');
 
-    if (!modal) {
-        console.error('Элемент id="employeeModal" не найден на странице.');
-        return;
-    }
+    if (!modal) return;
 
-    if (mode === 'edit' && data) {
-        if (title) title.textContent = 'Редактировать карточку сотрудника';
-        if (form) {
-            if (form.elements['employee_id']) form.elements['employee_id'].value = data.id || '';
-            if (form.elements['full_name']) form.elements['full_name'].value = data.name || '';
-            if (form.elements['tabel_number']) form.elements['tabel_number'].value = data.tabel || '';
-            if (form.elements['position']) form.elements['position'].value = data.position || '';
-            if (form.elements['department']) form.elements['department'].value = data.department || '';
-            if (form.elements['rate']) form.elements['rate'].value = data.rate || '1.0';
-            if (form.elements['status']) form.elements['status'].value = data.status || 'active';
-        }
-    } else {
+    if (mode === 'add') {
         if (title) title.textContent = 'Новый сотрудник';
         if (form) {
             form.reset();
             if (form.elements['employee_id']) form.elements['employee_id'].value = '';
         }
     }
+
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+}
+
+function openEditEmployee(btn) {
+    const modal = document.getElementById('employeeModal');
+    const title = document.getElementById('modalTitle');
+    const form = document.getElementById('employeeForm');
+
+    if (!modal || !form) return;
+
+    if (title) title.textContent = 'Редактировать карточку сотрудника';
+
+    form.elements['employee_id'].value = btn.dataset.id || '';
+    form.elements['full_name'].value = btn.dataset.name || '';
+    form.elements['tabel_number'].value = btn.dataset.tabel || '';
+    form.elements['position'].value = btn.dataset.position || '';
+    form.elements['department'].value = btn.dataset.department || 'it';
+    form.elements['payment_type'].value = btn.dataset.paymentType || 'salary';
+    form.elements['rate_amount'].value = (btn.dataset.rateAmount || '0').replace(',', '.');
+    form.elements['status'].value = btn.dataset.status || 'active';
+    form.elements['phone'].value = btn.dataset.phone || '';
+    form.elements['email'].value = btn.dataset.email || '';
 
     modal.classList.add('active');
     modal.style.display = 'flex';
@@ -44,19 +54,16 @@ function recalculateRow(row) {
     let totalHours = 0;
 
     inputs.forEach(input => {
-        const val = input.value.trim().toUpperCase();
-        const cell = input.closest('.day-cell');
+        const td = input.closest('td');
+        const val = input.value.trim().toUpperCase().replace(',', '.');
 
-        if (cell && !cell.classList.contains('weekend')) {
-            cell.classList.remove('status-vacation', 'status-sick');
-            if (val === 'ОТ') {
-                cell.classList.add('status-vacation');
-            } else if (val === 'Б') {
-                cell.classList.add('status-sick');
-            }
+        if (td && !td.classList.contains('weekend')) {
+            td.classList.remove('status-vacation', 'status-sick');
+            if (val === 'ОТ') td.classList.add('status-vacation');
+            if (val === 'Б') td.classList.add('status-sick');
         }
 
-        const num = parseFloat(val.replace(',', '.'));
+        const num = parseFloat(val);
         if (!isNaN(num) && num > 0) {
             totalDays += 1;
             totalHours += num;
@@ -65,65 +72,76 @@ function recalculateRow(row) {
 
     const daysCell = row.querySelector('.total-days');
     const hoursCell = row.querySelector('.total-hours');
+    const payCell = row.querySelector('.total-pay');
+
     if (daysCell) daysCell.textContent = totalDays;
     if (hoursCell) hoursCell.textContent = Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1);
-}
 
-function filterEmployees() {
-    const searchInput = document.getElementById('employeeSearch');
-    const deptSelect = document.getElementById('deptFilter');
-    const statusSelect = document.getElementById('statusFilter');
-    const rows = document.querySelectorAll('#employeesTable tbody tr[data-name]');
+    if (payCell) {
+        const payType = row.dataset.paymentType || 'salary';
+        const rateAmount = parseFloat((row.dataset.rateAmount || '0').replace(',', '.')) || 0;
+        const normDays = parseFloat(row.dataset.normDays || '22') || 22;
 
-    if (!rows.length) return;
+        let totalPay = 0;
+        if (payType === 'salary') {
+            totalPay = (rateAmount / normDays) * totalDays;
+        } else if (payType === 'hourly') {
+            totalPay = rateAmount * totalHours;
+        } else if (payType === 'daily') {
+            totalPay = rateAmount * totalDays;
+        }
 
-    const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
-    const dept = deptSelect ? deptSelect.value : 'all';
-    const status = statusSelect ? statusSelect.value : 'all';
-
-    rows.forEach(row => {
-        const name = (row.dataset.name || '').toLowerCase();
-        const tabel = (row.dataset.tabel || '').toLowerCase();
-        const rowDept = row.dataset.department || '';
-        const rowStatus = row.dataset.status || '';
-
-        const matchesQuery = !query || name.includes(query) || tabel.includes(query);
-        const matchesDept = dept === 'all' || rowDept === dept;
-        const matchesStatus = status === 'all' || rowStatus === status;
-
-        row.style.display = (matchesQuery && matchesDept && matchesStatus) ? '' : 'none';
-    });
+        payCell.textContent = Math.round(totalPay).toLocaleString('ru-RU') + ' ₽';
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     const modal = document.getElementById('employeeModal');
     if (modal) {
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                closeEmployeeModal();
-            }
+            if (e.target === modal) closeEmployeeModal();
         });
     }
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            closeEmployeeModal();
-        }
+        if (e.key === 'Escape') closeEmployeeModal();
     });
 
-    const tabelInputs = document.querySelectorAll('.day-input');
-    tabelInputs.forEach(input => {
+    const dayInputs = document.querySelectorAll('.day-input');
+    dayInputs.forEach(input => {
         input.addEventListener('input', () => {
             const row = input.closest('tr');
             if (row) recalculateRow(row);
         });
     });
 
-    const searchInput = document.getElementById('employeeSearch');
-    const deptSelect = document.getElementById('deptFilter');
-    const statusSelect = document.getElementById('statusFilter');
+    const searchInput = document.getElementById('searchInput');
+    const deptFilter = document.getElementById('deptFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const empTable = document.getElementById('employeesTable');
 
-    if (searchInput) searchInput.addEventListener('input', filterEmployees);
-    if (deptSelect) deptSelect.addEventListener('change', filterEmployees);
-    if (statusSelect) statusSelect.addEventListener('change', filterEmployees);
+    if (searchInput && empTable) {
+        const filterEmployees = () => {
+            const query = searchInput.value.toLowerCase().trim();
+            const dept = deptFilter ? deptFilter.value : 'all';
+            const status = statusFilter ? statusFilter.value : 'all';
+            const rows = empTable.querySelectorAll('tbody tr[data-dept]');
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                const rowDept = row.getAttribute('data-dept');
+                const rowStatus = row.getAttribute('data-status');
+
+                const matchesSearch = text.includes(query);
+                const matchesDept = dept === 'all' || rowDept === dept;
+                const matchesStatus = status === 'all' || rowStatus === status;
+
+                row.style.display = (matchesSearch && matchesDept && matchesStatus) ? '' : 'none';
+            });
+        };
+
+        searchInput.addEventListener('input', filterEmployees);
+        if (deptFilter) deptFilter.addEventListener('change', filterEmployees);
+        if (statusFilter) statusFilter.addEventListener('change', filterEmployees);
+    }
 });
