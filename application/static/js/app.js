@@ -53,7 +53,7 @@ function updateDayCellStyle(input) {
     if (!td) return;
     const val = input.value.trim().toUpperCase();
 
-    if (!td.classList.contains('weekend')) {
+    if (!td.classList.contains('weekend') && !td.classList.contains('holiday')) {
         td.classList.remove('status-vacation', 'status-sick');
         if (val === 'ОТ') td.classList.add('status-vacation');
         if (val === 'Б') td.classList.add('status-sick');
@@ -97,7 +97,13 @@ function recalculateRow(row) {
             totalPay = rateAmount * totalDays;
         }
 
-        payCell.textContent = Math.round(totalPay).toLocaleString('ru-RU') + ' ₽';
+        const formattedPay = Math.round(totalPay).toLocaleString('ru-RU') + ' ₽';
+        const link = payCell.querySelector('a');
+        if (link) {
+            link.textContent = formattedPay;
+        } else {
+            payCell.textContent = formattedPay;
+        }
     }
 }
 
@@ -115,7 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const dayInputs = document.querySelectorAll('.day-input');
     dayInputs.forEach(input => {
-        // Подсвечиваем ОТ и Б сразу при загрузке страницы
         updateDayCellStyle(input);
 
         input.addEventListener('input', () => {
@@ -177,12 +182,11 @@ function fillBySchedule() {
         const inputs = row.querySelectorAll('.day-input');
 
         inputs.forEach(input => {
-            // Заполняем только пустые ячейки, не затирая уже введённые данные
             if (input.value.trim() === '') {
                 const td = input.closest('td');
-                const isWeekend = td && td.classList.contains('weekend');
+                const isNonWorking = td && (td.classList.contains('weekend') || td.classList.contains('holiday'));
 
-                if (isWeekend) {
+                if (isNonWorking) {
                     input.value = 'В';
                 } else if (empStatus === 'vacation') {
                     input.value = 'ОТ';
@@ -195,7 +199,6 @@ function fillBySchedule() {
             }
         });
 
-        // Сразу пересчитываем дни, часы и начисление по строке
         recalculateRow(row);
     });
 

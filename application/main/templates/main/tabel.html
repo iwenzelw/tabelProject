@@ -64,8 +64,12 @@
                     </tr>
                     <tr>
                         {% for day in days_in_month %}
-                        <th class="day-cell {% if day.is_weekend %}weekend{% endif %}">{{ day.num }}</th>
-                        {% endfor %}
+<th class="day-cell {% if day.is_holiday %}holiday{% elif day.is_weekend %}weekend{% endif %}"
+    {% if day.title %}title="{{ day.title }}"{% endif %}>
+    {{ day.num }}
+</th>
+{% endfor %}
+
                         <th class="summary-col">Дни</th>
                         <th class="summary-col">Часы</th>
                         <th class="summary-col">Начислено</th>
@@ -84,16 +88,18 @@
                         </td>
                         <td>{{ emp.tabel_number }}</td>
 
-                        {% for day in emp.days %}
-                        <td class="day-cell {% if day.is_weekend %}weekend{% endif %} {% if day.code == 'ОТ' %}status-vacation{% elif day.code == 'Б' %}status-sick{% endif %}">
-                            <input type="text"
-                                   class="day-input"
-                                   name="cell_{{ emp.id }}_{{ day.day }}"
-                                   maxlength="4"
-                                   value="{{ day.value }}"
-                                   autocomplete="off">
-                        </td>
-                        {% endfor %}
+                       {% for day in emp.days %}
+<td class="day-cell {% if day.is_holiday %}holiday{% elif day.is_weekend %}weekend{% endif %} {% if day.code == 'ОТ' %}status-vacation{% elif day.code == 'Б' %}status-sick{% endif %}"
+    {% if day.title %}title="{{ day.title }}"{% endif %}>
+    <input type="text"
+           class="day-input"
+           name="cell_{{ emp.id }}_{{ day.day }}"
+           maxlength="4"
+           value="{{ day.value }}"
+           autocomplete="off">
+</td>
+{% endfor %}
+
 
                         <td class="summary-col total-days">{{ emp.total_days }}</td>
                         <td class="summary-col total-hours">{{ emp.total_hours }}</td>
@@ -128,6 +134,8 @@
             <div class="legend-item"><span>Б</span> Больничный</div>
             <div class="legend-item"><span>К</span> Командировка</div>
             <div class="legend-item"><span>НН</span> Неявка</div>
+            <div class="legend-item"><span class="legend-holiday">П</span> Праздничный день</div>
+
         </div>
 
         <div class="signatures">

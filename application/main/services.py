@@ -7,6 +7,8 @@ from django.utils import timezone
 from application.company.models import CompanySettings
 from application.employees.models import Employee
 from .models import TimeRecord
+from .calendar_ru import get_day_calendar_info
+
 
 # Справочник месяцев на русском языке
 MONTHS_RU = {
@@ -56,24 +58,28 @@ def get_period_from_request(request, default_dept='all'):
 
 def get_month_days_info(year, month):
     """
-    Формирует список дней месяца с признаком выходного дня (сб/вс)
-    и возвращает кортеж: (список_дней, норма_рабочих_дней).
+    Формирует список дней месяца с учётом выходных, переносов и праздников РФ.
+    Возвращает кортеж: (список_дней, норма_рабочих_дней).
     """
     _, num_days = calendar.monthrange(year, month)
     days_info = []
     norm_days = 0
 
     for day in range(1, num_days + 1):
-        weekday = calendar.weekday(year, month, day)  # 0=Пн ... 5=Сб, 6=Вс
-        is_weekend = weekday >= 5
-        if not is_weekend:
+        cal_info = get_day_calendar_info(year, month, day)
+        if not cal_info['is_non_working']:
             norm_days += 1
+
         days_info.append({
             'num': day,
-            'is_weekend': is_weekend,
+            'is_weekend': cal_info['is_weekend'],
+            'is_holiday': cal_info['is_holiday'],
+            'is_non_working': cal_info['is_non_working'],
+            'title': cal_info['title'],
         })
 
     return days_info, norm_days
+
 
 
 def get_active_employees(dept_key='all'):
@@ -116,7 +122,10 @@ def build_tabel_rows(employees, year, month, days_info, norm_days):
     используя записи модели TimeRecord (date, code, hours).
     """
     num_days = len(days_info)
+    day_meta_map = {d['num']: d for d in days_info}
     weekend_map = {d['num']: d['is_weekend'] for d in days_info}
+
+
 
     records = TimeRecord.objects.filter(
         employee__in=employees,
@@ -126,6 +135,7 @@ def build_tabel_rows(employees, year, month, days_info, norm_days):
     records_map = {(r.employee_id, r.date.day): r for r in records}
 
     rows = []
+
     for emp in employees:
         emp_days = []
         total_days = 0
@@ -135,6 +145,7 @@ def build_tabel_rows(employees, year, month, days_info, norm_days):
             rec = records_map.get((emp.id, day))
             val = rec.code.strip() if rec else ''
             code = val.upper()
+            meta = day_meta_map[day]  # <-- добавьте эту строку
 
             if rec and rec.hours > 0:
                 total_days += 1
@@ -144,7 +155,10 @@ def build_tabel_rows(employees, year, month, days_info, norm_days):
                 'day': day,
                 'value': val,
                 'code': code,
-                'is_weekend': weekend_map[day],
+                'is_weekend': meta['is_weekend'],
+                'is_holiday': meta['is_holiday'],
+                'is_non_working': meta['is_non_working'],
+                'title': meta['title'],
             })
 
         pay, formula = calculate_employee_pay(emp, total_days, total_hours, norm_days)

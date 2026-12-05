@@ -561,3 +561,52 @@ thead .sticky-col-name {
         margin: 10mm;
     }
 }
+/* =========================================================
+   КОНТРАСТНАЯ ПОДСВЕТКА ВЫХОДНЫХ И ПРАЗДНИЧНЫХ ДНЕЙ
+   ========================================================= */
+
+/* Обычные выходные дни (Сб/Вс и перенесённые выходные) */
+.tabel-table th.weekend,
+.tabel-table td.weekend {
+    background-color: #fee2e2 !important;
+}
+
+.tabel-table th.weekend {
+    color: #991b1b;
+    font-weight: 700;
+}
+
+.tabel-table td.weekend .day-input {
+    color: #991b1b;
+    font-weight: 600;
+}
+
+/* Государственные праздники РФ (ст. 112 ТК РФ) */
+.tabel-table th.holiday,
+.tabel-table td.holiday {
+    background-color: #ffd2d9 !important;
+}
+
+.tabel-table th.holiday {
+    background-color: #ff6666 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+.tabel-table td.holiday .day-input {
+    color: #881337;
+    font-weight: 700;
+}
+
+/* Квадратики в легенде под таблицей */
+.legend-item span {
+    font-weight: 700;
+}
+
+.legend-holiday {
+    background-color: #ff6666 !important;
+    color: #881337 !important;
+    border-color: #fb7185 !important;
+}
+
+
