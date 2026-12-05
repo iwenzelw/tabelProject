@@ -67,6 +67,7 @@
             <div class="form-group" style="margin-bottom: 0; min-width: 200px;">
                 <label for="department">Подразделение</label>
                 <select id="department" name="department" class="form-control">
+                <option value="all">Все подразделения</option>
                     {% for d_key, d_name in departments_list %}
                         <option value="{{ d_key }}">{{ d_name }}</option>
                     {% endfor %}

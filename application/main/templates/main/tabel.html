@@ -97,7 +97,16 @@
 
                         <td class="summary-col total-days">{{ emp.total_days }}</td>
                         <td class="summary-col total-hours">{{ emp.total_hours }}</td>
-                        <td class="summary-col total-pay">{{ emp.total_pay }} ₽</td>
+
+                        <td class="summary-col total-pay">
+                            <a href="{% url 'main:payslip' emp.id %}?month={{ selected_month }}&year={{ selected_year }}"
+                               title="Открыть расчётный лист"
+                               style="color: inherit; text-decoration: underline dotted;">
+                                {{ emp.total_pay }} ₽
+                            </a>
+                        </td>
+
+
                     </tr>
                     {% empty %}
                     <tr>
