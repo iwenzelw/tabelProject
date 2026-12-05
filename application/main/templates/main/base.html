@@ -26,6 +26,9 @@
            class="nav-link {% if request.resolver_match.url_name == 'employees' %}active{% endif %}">
             Сотрудники
         </a>
+   <a href="{% url 'payments:payments' %}" class="nav-link {% if request.resolver_match.url_name == 'payments' %}active{% endif %}">Выплаты ЗП</a>
+
+
         <a href="{% url 'company:settings' %}" class="nav-link {% if request.resolver_match.view_name == 'company:settings' %}active{% endif %}">
             Организация
         </a>

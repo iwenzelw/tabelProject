@@ -609,4 +609,10 @@ thead .sticky-col-name {
     border-color: #fb7185 !important;
 }
 
+/* Выпадающие списки в панели фильтров по ширине текста */
+.filters-bar select.form-control {
+    width: auto;
+    min-width: 0;
+    padding-right: 28px;
+}
 

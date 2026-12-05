@@ -248,3 +248,157 @@ function sortEmployeesByTabel() {
 
     rows.forEach(row => tbody.appendChild(row));
 }
+
+
+// функцию сортировки
+let tabelPageSortAsc = true;
+
+function sortTabelRowsByNumber() {
+    const tbody = document.querySelector('#tabel-form tbody');
+    const icon = document.getElementById('tabelPageSortIcon');
+    if (!tbody) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr[data-payment-type]'));
+    if (!rows.length) return;
+
+    tabelPageSortAsc = !tabelPageSortAsc;
+    if (icon) icon.textContent = tabelPageSortAsc ? '↑' : '↓';
+
+    rows.sort((a, b) => {
+        // Колонка "Таб. №" — третья по счёту (индекс 2)
+        const valA = a.cells[2].textContent.trim();
+        const valB = b.cells[2].textContent.trim();
+        return tabelPageSortAsc
+            ? valA.localeCompare(valB, undefined, { numeric: true })
+            : valB.localeCompare(valA, undefined, { numeric: true });
+    });
+
+    // Переставляем строки и обновляем порядковый номер в 1-й колонке
+    rows.forEach((row, index) => {
+        row.cells[0].textContent = index + 1;
+        tbody.appendChild(row);
+    });
+}
+
+
+// =========================================================
+// ЛОГИКА ВЕДОМОСТИ ВЫПЛАТ ЗП (АВАНС + ОСТАТОК ЗП)
+// =========================================================
+function recalculatePaymentRow(row) {
+    const netPay = parseFloat(row.dataset.netPay) || 0;
+    const advVal = parseFloat(row.querySelector('.adv-amount')?.value) || 0;
+    const finVal = parseFloat(row.querySelector('.fin-amount')?.value) || 0;
+
+    const totalPaid = advVal + finVal;
+    const debt = netPay - totalPaid;
+
+    const paidCell = row.querySelector('.row-total-paid');
+    const debtCell = row.querySelector('.row-debt');
+    const statusCell = row.querySelector('.row-pay-status');
+
+    if (paidCell) paidCell.textContent = Math.round(totalPaid) + ' ₽';
+    if (debtCell) debtCell.textContent = Math.round(debt) + ' ₽';
+
+    if (statusCell) {
+        if (netPay === 0 && totalPaid === 0) {
+            statusCell.innerHTML = '<span class="badge" style="background:#f1f5f9; color:#475569;">Нет начислений</span>';
+        } else if (debt <= 0 && totalPaid > 0) {
+            statusCell.innerHTML = '<span class="badge" style="background:#dcfce7; color:#166534;">Выплачено</span>';
+        } else if (totalPaid > 0) {
+            statusCell.innerHTML = '<span class="badge" style="background:#fef3c7; color:#92400e;">Частично</span>';
+        } else {
+            statusCell.innerHTML = '<span class="badge" style="background:#fee2e2; color:#991b1b;">Не выплачено</span>';
+        }
+    }
+
+    recalculatePaymentsFooter();
+}
+
+function recalculatePaymentsFooter() {
+    const table = document.getElementById('paymentsTable');
+    if (!table) return;
+
+    let sumAdv = 0, sumFin = 0, sumPaid = 0, sumDebt = 0;
+    table.querySelectorAll('tbody tr[data-net-pay]').forEach(row => {
+        const netPay = parseFloat(row.dataset.netPay) || 0;
+        const adv = parseFloat(row.querySelector('.adv-amount')?.value) || 0;
+        const fin = parseFloat(row.querySelector('.fin-amount')?.value) || 0;
+        const paid = adv + fin;
+        const debt = Math.max(netPay - paid, 0);
+
+        sumAdv += adv;
+        sumFin += fin;
+        sumPaid += paid;
+        sumDebt += debt;
+    });
+
+    const elAdv = document.getElementById('footTotalAdv');
+    const elFin = document.getElementById('footTotalFin');
+    const elPaid = document.getElementById('footTotalPaid');
+    const elDebt = document.getElementById('footTotalDebt');
+
+    if (elAdv) elAdv.textContent = Math.round(sumAdv) + ' ₽';
+    if (elFin) elFin.textContent = Math.round(sumFin) + ' ₽';
+    if (elPaid) elPaid.textContent = Math.round(sumPaid) + ' ₽';
+    if (elDebt) elDebt.textContent = Math.round(sumDebt) + ' ₽';
+}
+
+function autoFillAdvances() {
+    const form = document.getElementById('payments-form');
+    if (!form) return;
+    const year = form.dataset.year;
+    const month = String(form.dataset.month).padStart(2, '0');
+    const defaultAdvDate = `${year}-${month}-20`;
+
+    form.querySelectorAll('tbody tr[data-net-pay]').forEach(row => {
+        const netPay = parseFloat(row.dataset.netPay) || 0;
+        const advInput = row.querySelector('.adv-amount');
+        const dateInput = row.querySelector('.adv-date');
+
+        if (advInput && (parseFloat(advInput.value) || 0) === 0 && netPay > 0) {
+            // 40% от суммы к выплате с округлением до сотен
+            advInput.value = Math.round((netPay * 0.4) / 100) * 100;
+            if (dateInput && !dateInput.value) {
+                dateInput.value = defaultAdvDate;
+            }
+            recalculatePaymentRow(row);
+        }
+    });
+}
+
+function autoFillFinals() {
+    const form = document.getElementById('payments-form');
+    if (!form) return;
+    let year = parseInt(form.dataset.year, 10);
+    let month = parseInt(form.dataset.month, 10) + 1;
+    if (month > 12) {
+        month = 1;
+        year += 1;
+    }
+    const defaultFinDate = `${year}-${String(month).padStart(2, '0')}-05`;
+
+    form.querySelectorAll('tbody tr[data-net-pay]').forEach(row => {
+        const netPay = parseFloat(row.dataset.netPay) || 0;
+        const advVal = parseFloat(row.querySelector('.adv-amount')?.value) || 0;
+        const finInput = row.querySelector('.fin-amount');
+        const dateInput = row.querySelector('.fin-date');
+
+        const remainder = Math.max(netPay - advVal, 0);
+        if (finInput && (parseFloat(finInput.value) || 0) === 0 && remainder > 0) {
+            finInput.value = Math.round(remainder);
+            if (dateInput && !dateInput.value) {
+                dateInput.value = defaultFinDate;
+            }
+            recalculatePaymentRow(row);
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.pay-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+            const row = inp.closest('tr');
+            if (row) recalculatePaymentRow(row);
+        });
+    });
+});

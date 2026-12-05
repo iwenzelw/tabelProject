@@ -1,0 +1,224 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Ведомость выплат ЗП — {{ month_name }} {{ year }}{% endblock %}
+
+{% block content %}
+<div class="container-card">
+    <div class="doc-header">
+        <div class="doc-title">
+            <h1>Ведомость выплат заработной платы</h1>
+            <div class="doc-meta">
+                Организация: <strong>{{ company.company_name }}</strong>
+                • Подразделение: <strong>{{ department }}</strong>
+                • Расчётный период: <strong>{{ month_name }} {{ year }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="filters-bar">
+        <select name="month" class="form-control">
+            {% for m_num, m_name in months_list %}
+            <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="year" class="form-control">
+            {% for y_num, y_name in years_list %}
+            <option value="{{ y_num }}" {% if y_num == selected_year %}selected{% endif %}>{{ y_name }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="department" class="form-control">
+            <option value="all" {% if selected_dept == 'all' %}selected{% endif %}>Все подразделения</option>
+            {% for d_key, d_name in departments_list %}
+            <option value="{{ d_key }}" {% if d_key == selected_dept %}selected{% endif %}>{{ d_name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary">Показать</button>
+        <button type="button" class="btn" onclick="window.print()" style="margin-left: auto;">🖨 Печать ведомости</button>
+
+        <div style="flex-basis: 100%; height: 0;"></div>
+
+        <button type="button" class="btn" onclick="autoFillAdvances()">⚡ Заполнить аванс (40%)</button>
+        <button type="button" class="btn" onclick="autoFillFinals()">🧮 Рассчитать остаток ЗП</button>
+        <button type="submit" form="payments-form" class="btn btn-primary" style="margin-left: auto;">💾 Сохранить ведомость</button>
+    </form>
+
+    <!-- Таблица выплат за выбранный месяц -->
+    <form id="payments-form" method="post" data-year="{{ selected_year }}" data-month="{{ selected_month }}">
+        {% csrf_token %}
+
+        <div class="table-wrapper" style="overflow-x: auto; width: 100%;">
+            <table class="tabel-table" id="paymentsTable" style="width: 100%; min-width: 1120px;">
+                <thead>
+                    <tr>
+                        <th rowspan="2" style="width: 38px;">№</th>
+                        <th rowspan="2" style="min-width: 210px; text-align: left; padding-left: 10px;">ФИО сотрудника / Должность</th>
+                        <th rowspan="2" style="width: 65px;">Таб. №</th>
+                        <th rowspan="2" style="width: 95px;">К выплате<br><small>(на руки)</small></th>
+                        <th colspan="2" style="background: #eff6ff;">Аванс (1-я выплата)</th>
+                        <th colspan="2" style="background: #f0fdf4;">Остаток ЗП (оконч. расчёт)</th>
+                        <th rowspan="2" style="width: 95px;">Всего<br>выплачено</th>
+                        <th rowspan="2" style="width: 95px;">Остаток<br>долга</th>
+                        <th rowspan="2" style="width: 110px;">Статус</th>
+                        <th rowspan="2" style="min-width: 140px;">Примечание</th>
+                    </tr>
+                    <tr>
+                        <th style="background: #eff6ff; width: 100px;">Сумма, ₽</th>
+                        <th style="background: #eff6ff; width: 135px;">Дата получения</th>
+                        <th style="background: #f0fdf4; width: 100px;">Сумма, ₽</th>
+                        <th style="background: #f0fdf4; width: 135px;">Дата получения</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in payment_rows %}
+                    <tr data-net-pay="{{ row.net_pay }}">
+                        <td>{{ forloop.counter }}</td>
+                        <td style="text-align: left; padding: 6px 10px; white-space: normal;">
+                            <strong>{{ row.full_name }}</strong>
+                            <span class="emp-position">{{ row.position }} • {{ row.department_name }}</span>
+                        </td>
+                        <td>{{ row.tabel_number }}</td>
+                        <td style="font-weight: 700;">{{ row.net_pay }} ₽</td>
+
+                        <!-- Аванс: сумма и дата -->
+                        <td style="background: #f8fafc; padding: 4px;">
+                            <input type="number"
+                                   step="1"
+                                   min="0"
+                                   name="adv_amount_{{ row.id }}"
+                                   value="{{ row.advance_amount }}"
+                                   class="form-control pay-input adv-amount"
+                                   style="width: 92px; text-align: right; padding: 4px 6px;">
+                        </td>
+                        <td style="background: #f8fafc; padding: 4px;">
+                            <input type="date"
+                                   name="adv_date_{{ row.id }}"
+                                   value="{{ row.advance_date }}"
+                                   class="form-control adv-date"
+                                   style="width: 128px; padding: 4px 6px;">
+                        </td>
+
+                        <!-- Остаток ЗП: сумма и дата -->
+                        <td style="background: #f8fafc; padding: 4px;">
+                            <input type="number"
+                                   step="1"
+                                   min="0"
+                                   name="fin_amount_{{ row.id }}"
+                                   value="{{ row.final_amount }}"
+                                   class="form-control pay-input fin-amount"
+                                   style="width: 92px; text-align: right; padding: 4px 6px;">
+                        </td>
+                        <td style="background: #f8fafc; padding: 4px;">
+                            <input type="date"
+                                   name="fin_date_{{ row.id }}"
+                                   value="{{ row.final_date }}"
+                                   class="form-control fin-date"
+                                   style="width: 128px; padding: 4px 6px;">
+                        </td>
+
+                        <td class="row-total-paid" style="font-weight: 700;">{{ row.total_paid }} ₽</td>
+                        <td class="row-debt" style="font-weight: 600;">{{ row.debt }} ₽</td>
+                        <td class="row-pay-status">
+                            {% if row.pay_status == 'paid' %}
+                                <span class="badge" style="background:#dcfce7; color:#166534;">{{ row.pay_status_label }}</span>
+                            {% elif row.pay_status == 'partial' %}
+                                <span class="badge" style="background:#fef3c7; color:#92400e;">{{ row.pay_status_label }}</span>
+                            {% elif row.pay_status == 'unpaid' %}
+                                <span class="badge" style="background:#fee2e2; color:#991b1b;">{{ row.pay_status_label }}</span>
+                            {% else %}
+                                <span class="badge" style="background:#f1f5f9; color:#475569;">{{ row.pay_status_label }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 4px;">
+                            <input type="text"
+                                   name="comment_{{ row.id }}"
+                                   value="{{ row.comment }}"
+                                   placeholder="Карта / касса..."
+                                   class="form-control"
+                                   style="width: 135px; padding: 4px 8px;">
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="12" style="padding: 24px; color: var(--text-muted);">
+                            Нет активных сотрудников в выбранном подразделении.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% if payment_rows %}
+                <tfoot>
+                    <tr style="background: #f1f5f9; font-weight: 700;">
+                        <td colspan="3" style="text-align: right; padding-right: 12px;">ИТОГО за {{ month_name }}:</td>
+                        <td>{{ month_totals.net_pay }} ₽</td>
+                        <td id="footTotalAdv">{{ month_totals.advance }} ₽</td>
+                        <td>—</td>
+                        <td id="footTotalFin">{{ month_totals.final }} ₽</td>
+                        <td>—</td>
+                        <td id="footTotalPaid">{{ month_totals.paid }} ₽</td>
+                        <td id="footTotalDebt">{{ month_totals.debt }} ₽</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </form>
+
+       <!-- Сводная таблица выплат по всем месяцам выбранного года -->
+    <div style="margin-top: 36px;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 12px;">
+            Сводная таблица выплат по месяцам за {{ selected_year }} год ({{ department }})
+        </h2>
+
+        <div class="table-wrapper" style="overflow-x: auto; width: 100%;">
+            <table class="tabel-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="text-align: left; padding: 10px 14px;">Месяц</th>
+                        <th style="padding: 10px;">К выплате по табелю (на руки)</th>
+                        <th style="padding: 10px;">Выплачено авансов</th>
+                        <th style="padding: 10px;">Выплачено остатков ЗП</th>
+                        <th style="padding: 10px;">Всего выплачено</th>
+                        <th style="padding: 10px;">Остаток задолженности</th>
+                        <th style="width: 160px; padding: 10px;">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in yearly_rows %}
+                    <tr {% if m.month == selected_month %}style="background: #eff6ff; font-weight: 600;"{% endif %}>
+                        <td style="text-align: left; padding: 8px 14px;">{{ m.month_name }} {{ selected_year }}</td>
+                        <td style="padding: 8px;">{{ m.net_pay }} ₽</td>
+                        <td style="padding: 8px;">{{ m.advance }} ₽</td>
+                        <td style="padding: 8px;">{{ m.final }} ₽</td>
+                        <td style="padding: 8px; font-weight: 700;">{{ m.paid }} ₽</td>
+                        <td style="padding: 8px; {% if m.debt > 0 %}color: #b91c1c; font-weight: 700;{% else %}color: #15803d;{% endif %}">
+                            {{ m.debt }} ₽
+                        </td>
+                        <td style="padding: 6px;">
+                            <a href="?month={{ m.month }}&year={{ selected_year }}&department={{ selected_dept }}"
+                               class="btn"
+                               style="padding: 4px 10px; font-size: 12px;">
+                                Открыть ведомость
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="background: #f1f5f9; font-weight: 700;">
+                        <td style="text-align: left; padding: 10px 14px;">ИТОГО за {{ selected_year }} год:</td>
+                        <td style="padding: 10px;">{{ year_totals.net_pay }} ₽</td>
+                        <td style="padding: 10px;">{{ year_totals.advance }} ₽</td>
+                        <td style="padding: 10px;">{{ year_totals.final }} ₽</td>
+                        <td style="padding: 10px;">{{ year_totals.paid }} ₽</td>
+                        <td style="padding: 10px;">{{ year_totals.debt }} ₽</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+{% endblock content %}

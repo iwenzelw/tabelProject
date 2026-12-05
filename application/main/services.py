@@ -8,6 +8,9 @@ from application.company.models import CompanySettings
 from application.employees.models import Employee
 from .models import TimeRecord
 from .calendar_ru import get_day_calendar_info
+from decimal import Decimal, InvalidOperation
+from application.salaryPayment.models import SalaryPayment
+
 
 
 # Справочник месяцев на русском языке
@@ -87,7 +90,7 @@ def get_active_employees(dept_key='all'):
     Возвращает QuerySet работающих сотрудников (исключая уволенных)
     с учётом фильтра по подразделению.
     """
-    qs = Employee.objects.exclude(status='dismissed').order_by('full_name')
+    qs = Employee.objects.exclude(status='dismissed').order_by('tabel_number','full_name')
     if dept_key and dept_key != 'all':
         qs = qs.filter(department=dept_key)
     return qs
@@ -293,3 +296,174 @@ def get_common_filter_context(year, month, dept_key):
         'current_year': now.year,
         'department': 'Все подразделения' if dept_key == 'all' else DEPARTMENTS_RU.get(dept_key, dept_key),
     }
+
+
+def _parse_decimal(val):
+    """Безопасно преобразует строку из POST-формы в Decimal."""
+    if not val:
+        return Decimal('0')
+    cleaned = str(val).strip().replace(' ', '').replace(',', '.')
+    try:
+        num = Decimal(cleaned)
+        return num if num >= 0 else Decimal('0')
+    except InvalidOperation:
+        return Decimal('0')
+
+
+def _parse_date(val):
+    """Безопасно преобразует строку YYYY-MM-DD в объект date или None."""
+    if not val:
+        return None
+    try:
+        parts = str(val).strip().split('-')
+        if len(parts) == 3:
+            return date(int(parts[0]), int(parts[1]), int(parts[2]))
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
+def build_payments_rows(employees, year, month):
+    """
+    Формирует ведомость выплат (аванс + остаток ЗП) по сотрудникам за выбранный месяц.
+    Сверяет выплаченные суммы с расчётной суммой к выдаче на руки (после НДФЛ 13%).
+    """
+    days_info, norm_days = get_month_days_info(year, month)
+    tabel_rows = build_tabel_rows(employees, year, month, days_info, norm_days)
+
+    payments_qs = SalaryPayment.objects.filter(
+        employee__in=employees,
+        year=year,
+        month=month,
+    )
+    payments_map = {p.employee_id: p for p in payments_qs}
+
+    rows = []
+    totals = {
+        'net_pay': 0,
+        'advance': 0,
+        'final': 0,
+        'paid': 0,
+        'debt': 0,
+    }
+
+    for trow in tabel_rows:
+        emp_id = trow['id']
+        accrued = round(trow['raw_pay'])
+        ndfl = round(trow['raw_pay'] * NDFL_RATE)
+        net_pay = accrued - ndfl
+
+        payment = payments_map.get(emp_id)
+        adv_amount = round(payment.advance_amount) if payment else 0
+        adv_date = payment.advance_date.strftime('%Y-%m-%d') if (payment and payment.advance_date) else ''
+        fin_amount = round(payment.final_amount) if payment else 0
+        fin_date = payment.final_date.strftime('%Y-%m-%d') if (payment and payment.final_date) else ''
+        comment = payment.comment if payment else ''
+
+        total_paid = adv_amount + fin_amount
+        debt = net_pay - total_paid
+
+        # Определяем статус выплаты за месяц
+        if net_pay == 0 and total_paid == 0:
+            pay_status = 'empty'
+            pay_status_label = 'Нет начислений'
+        elif debt <= 0 and total_paid > 0:
+            pay_status = 'paid'
+            pay_status_label = 'Выплачено'
+        elif total_paid > 0:
+            pay_status = 'partial'
+            pay_status_label = 'Частично'
+        else:
+            pay_status = 'unpaid'
+            pay_status_label = 'Не выплачено'
+
+        totals['net_pay'] += net_pay
+        totals['advance'] += adv_amount
+        totals['final'] += fin_amount
+        totals['paid'] += total_paid
+        totals['debt'] += max(debt, 0)
+
+        rows.append({
+            'id': emp_id,
+            'tabel_number': trow['tabel_number'],
+            'full_name': trow['full_name'],
+            'position': trow['position'],
+            'department_name': trow['department_name'],
+            'accrued': accrued,
+            'ndfl': ndfl,
+            'net_pay': net_pay,
+            'advance_amount': adv_amount,
+            'advance_date': adv_date,
+            'final_amount': fin_amount,
+            'final_date': fin_date,
+            'comment': comment,
+            'total_paid': total_paid,
+            'debt': debt,
+            'pay_status': pay_status,
+            'pay_status_label': pay_status_label,
+        })
+
+    return rows, totals
+
+
+def save_payments_from_post(post_data, employees, year, month):
+    """
+    Сохраняет данные ведомости выплат (авансы, остатки ЗП и даты получения) из POST-запроса.
+    """
+    for emp in employees:
+        adv_amount = _parse_decimal(post_data.get(f'adv_amount_{emp.id}'))
+        adv_date = _parse_date(post_data.get(f'adv_date_{emp.id}'))
+        fin_amount = _parse_decimal(post_data.get(f'fin_amount_{emp.id}'))
+        fin_date = _parse_date(post_data.get(f'fin_date_{emp.id}'))
+        comment = post_data.get(f'comment_{emp.id}', '').strip()
+
+        if adv_amount > 0 or fin_amount > 0 or adv_date or fin_date or comment:
+            SalaryPayment.objects.update_or_create(
+                employee=emp,
+                year=year,
+                month=month,
+                defaults={
+                    'advance_amount': adv_amount,
+                    'advance_date': adv_date,
+                    'final_amount': fin_amount,
+                    'final_date': fin_date,
+                    'comment': comment,
+                },
+            )
+        else:
+            SalaryPayment.objects.filter(
+                employee=emp,
+                year=year,
+                month=month,
+            ).delete()
+
+
+def build_yearly_payments_summary(employees, year):
+    """
+    Формирует сводную таблицу выплат по всем 12 месяцам выбранного года:
+    К выплате (на руки), Выплачено авансов, Выплачено остатков ЗП, Всего выплачено, Долг.
+    """
+    yearly_rows = []
+    year_totals = {
+        'net_pay': 0,
+        'advance': 0,
+        'final': 0,
+        'paid': 0,
+        'debt': 0,
+    }
+
+    for m_num in range(1, 13):
+        _, m_totals = build_payments_rows(employees, year, m_num)
+        yearly_rows.append({
+            'month': m_num,
+            'month_name': MONTHS_RU[m_num],
+            'net_pay': m_totals['net_pay'],
+            'advance': m_totals['advance'],
+            'final': m_totals['final'],
+            'paid': m_totals['paid'],
+            'debt': m_totals['debt'],
+        })
+        for k in year_totals:
+            year_totals[k] += m_totals[k]
+
+    return yearly_rows, year_totals

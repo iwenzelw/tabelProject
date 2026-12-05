@@ -4,7 +4,9 @@
 
 {% block content %}
 <div class="container-card">
-    <div class="doc-header">
+
+
+                <div class="doc-header">
         <div class="doc-title">
             <h1>Табель учёта рабочего времени (форма Т-13)</h1>
             <div class="doc-meta">
@@ -13,10 +15,6 @@
                 • Подразделение: <strong>{{ department }}</strong>
                 • Период: <strong>{{ month_name }} {{ year }}</strong> (норма: {{ norm_days }} раб. дн.)
             </div>
-        </div>
-
-        <div class="controls">
-            <button type="button" class="btn" onclick="window.print()">🖨 Печать (A4)</button>
         </div>
     </div>
 
@@ -42,12 +40,21 @@
 
         <button type="submit" class="btn btn-primary">Показать</button>
 
-        <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn" onclick="fillBySchedule()">⚡ Заполнить по графику</button>
-            <button type="button" class="btn" onclick="clearTabel()">🧹 Очистить табель</button>
-            <button type="submit" form="tabel-form" class="btn btn-primary">💾 Сохранить табель</button>
-        </div>
+        <!-- Кнопка Печать справа в первой строке -->
+        <button type="button" class="btn" onclick="window.print()" style="margin-left: auto;">🖨 Печать (A4)</button>
+
+        <!-- Перенос кнопок действий на вторую строку -->
+        <div style="flex-basis: 100%; height: 0;"></div>
+
+        <button type="button" class="btn" onclick="fillBySchedule()">⚡ Заполнить по графику</button>
+        <button type="button" class="btn" onclick="clearTabel()">🧹 Очистить табель</button>
+
+        <!-- Кнопка Сохранить справа во второй строке (ровно под Печатью) -->
+        <button type="submit" form="tabel-form" class="btn btn-primary" style="margin-left: auto;">💾 Сохранить табель</button>
     </form>
+
+
+
 
     <form id="tabel-form" method="post">
         {% csrf_token %}
@@ -58,7 +65,15 @@
                     <tr>
                         <th rowspan="2" class="sticky-col-num">№</th>
                         <th rowspan="2" class="sticky-col-name">ФИО сотрудника / Должность</th>
-                        <th rowspan="2">Таб. №</th>
+
+                        <th rowspan="2"
+    onclick="sortTabelRowsByNumber()"
+    style="cursor: pointer; user-select: none;"
+    title="Нажмите для сортировки по табельному номеру">
+    Таб. № <span id="tabelPageSortIcon">↕</span>
+</th>
+
+
                         <th colspan="{{ days_in_month|length }}">Отметки о явках и неявках по числам месяца</th>
                         <th colspan="3">Итого за месяц</th>
                     </tr>

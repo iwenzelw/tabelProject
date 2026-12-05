@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'application.main',
     'application.employees',
     'application.company',
+    'application.salaryPayment',
 ]
 
 MIDDLEWARE = [
