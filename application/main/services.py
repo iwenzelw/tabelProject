@@ -242,29 +242,31 @@ def build_dashboard_stats():
 def build_payslip_data(employee, year, month):
     """
     Формирует данные для расчётного листка (payslip.html) сотрудника:
-    начисления, формулу расчёта, НДФЛ (13%), сумму к выплате,
-    справочные дни неявок, а также фактические выплаты (аванс и остаток ЗП).
+    начисления по табелю, премия, НДФЛ (13%), удержания, сумма к выплате,
+    справочные дни неявок и фактические выплаты.
     """
     days_info, norm_days = get_month_days_info(year, month)
     rows = build_tabel_rows([employee], year, month, days_info, norm_days)
     row = rows[0]
 
-    # Подсчёт дней неявок по отметкам в табеле
     vacation_days = sum(1 for d in row['days'] if d['code'] == 'ОТ')
     sick_days = sum(1 for d in row['days'] if d['code'] == 'Б')
     trip_days = sum(1 for d in row['days'] if d['code'] == 'К')
     absent_days = sum(1 for d in row['days'] if d['code'] == 'НН')
 
-    accrued = round(row['raw_pay'])
-    ndfl = round(row['raw_pay'] * NDFL_RATE)
-    net_pay = accrued - ndfl
-
-    # Загружаем фактические выплаты (аванс и остаток ЗП) за этот месяц
     payment = SalaryPayment.objects.filter(
         employee=employee,
         year=year,
         month=month,
     ).first()
+
+    base_accrued = row['raw_pay']
+    bonus_amount = payment.bonus_amount if payment else Decimal('0')
+    deduction_amount = payment.deduction_amount if payment else Decimal('0')
+
+    total_accrued = base_accrued + bonus_amount
+    ndfl = round(total_accrued * NDFL_RATE)
+    net_pay = max(round(total_accrued) - ndfl - round(deduction_amount), 0)
 
     adv_amount = round(payment.advance_amount) if payment else 0
     adv_date = payment.advance_date.strftime('%d.%m.%Y') if (payment and payment.advance_date) else '—'
@@ -280,14 +282,18 @@ def build_payslip_data(employee, year, month):
         'worked_days': row['total_days'],
         'worked_hours': row['total_hours'],
         'calc_formula': row['calc_formula'],
-        'accrued_fmt': format_money(accrued),
+        'base_accrued_fmt': format_money(round(base_accrued)),
+        'bonus_amount': round(bonus_amount),
+        'bonus_amount_fmt': format_money(round(bonus_amount)),
+        'deduction_amount': round(deduction_amount),
+        'deduction_amount_fmt': format_money(round(deduction_amount)),
+        'accrued_fmt': format_money(round(total_accrued)),
         'ndfl_fmt': format_money(ndfl),
         'net_pay_fmt': format_money(net_pay),
         'vacation_days': vacation_days,
         'sick_days': sick_days,
         'trip_days': trip_days,
         'absent_days': absent_days,
-        # Данные о выплатах (аванс и остаток ЗП)
         'has_payment_record': payment is not None and total_paid > 0,
         'advance_amount_fmt': format_money(adv_amount),
         'advance_date': adv_date,
@@ -297,7 +303,12 @@ def build_payslip_data(employee, year, month):
         'remainder_debt': remainder_debt,
         'remainder_debt_fmt': format_money(abs(remainder_debt)),
         'pay_comment': pay_comment,
+        'ndfl_fmt': format_money(ndfl),
+        'total_deducted_fmt': format_money(ndfl + round(deduction_amount)),
+        'net_pay_fmt': format_money(net_pay),
+
     }
+
 
 
 
@@ -353,8 +364,8 @@ def _parse_date(val):
 
 def build_payments_rows(employees, year, month):
     """
-    Формирует ведомость выплат (аванс + остаток ЗП) по сотрудникам за выбранный месяц.
-    Сверяет выплаченные суммы с расчётной суммой к выдаче на руки (после НДФЛ 13%).
+    Формирует ведомость выплат по сотрудникам за выбранный месяц:
+    Начислено по табелю + Премия -> НДФЛ (13%) -> Удержания -> К выплате (на руки) -> Аванс и Остаток ЗП.
     """
     days_info, norm_days = get_month_days_info(year, month)
     tabel_rows = build_tabel_rows(employees, year, month, days_info, norm_days)
@@ -368,6 +379,9 @@ def build_payments_rows(employees, year, month):
 
     rows = []
     totals = {
+        'base_accrued': 0,
+        'bonus': 0,
+        'deduction': 0,
         'net_pay': 0,
         'advance': 0,
         'final': 0,
@@ -377,11 +391,18 @@ def build_payments_rows(employees, year, month):
 
     for trow in tabel_rows:
         emp_id = trow['id']
-        accrued = round(trow['raw_pay'])
-        ndfl = round(trow['raw_pay'] * NDFL_RATE)
-        net_pay = accrued - ndfl
+        base_accrued = trow['raw_pay']
 
         payment = payments_map.get(emp_id)
+        bonus_amount = payment.bonus_amount if payment else Decimal('0')
+        deduction_amount = payment.deduction_amount if payment else Decimal('0')
+
+        # Общая сумма начислений (база для расчёта НДФЛ 13%)
+        total_accrued = base_accrued + bonus_amount
+        ndfl = round(total_accrued * NDFL_RATE)
+        # Удержания вычитаются после НДФЛ
+        net_pay = max(round(total_accrued) - ndfl - round(deduction_amount), 0)
+
         adv_amount = round(payment.advance_amount) if payment else 0
         adv_date = payment.advance_date.strftime('%Y-%m-%d') if (payment and payment.advance_date) else ''
         fin_amount = round(payment.final_amount) if payment else 0
@@ -391,7 +412,6 @@ def build_payments_rows(employees, year, month):
         total_paid = adv_amount + fin_amount
         debt = net_pay - total_paid
 
-        # Определяем статус выплаты за месяц
         if net_pay == 0 and total_paid == 0:
             pay_status = 'empty'
             pay_status_label = 'Нет начислений'
@@ -405,6 +425,9 @@ def build_payments_rows(employees, year, month):
             pay_status = 'unpaid'
             pay_status_label = 'Не выплачено'
 
+        totals['base_accrued'] += round(base_accrued)
+        totals['bonus'] += round(bonus_amount)
+        totals['deduction'] += round(deduction_amount)
         totals['net_pay'] += net_pay
         totals['advance'] += adv_amount
         totals['final'] += fin_amount
@@ -417,7 +440,10 @@ def build_payments_rows(employees, year, month):
             'full_name': trow['full_name'],
             'position': trow['position'],
             'department_name': trow['department_name'],
-            'accrued': accrued,
+            'base_accrued': round(base_accrued),
+            'bonus_amount': round(bonus_amount),
+            'deduction_amount': round(deduction_amount),
+            'accrued': round(total_accrued),
             'ndfl': ndfl,
             'net_pay': net_pay,
             'advance_amount': adv_amount,
@@ -436,21 +462,31 @@ def build_payments_rows(employees, year, month):
 
 def save_payments_from_post(post_data, employees, year, month):
     """
-    Сохраняет данные ведомости выплат (авансы, остатки ЗП и даты получения) из POST-запроса.
+    Сохраняет премии, удержания, авансы и остатки ЗП из POST-запроса.
     """
     for emp in employees:
+        bonus_amount = _parse_decimal(post_data.get(f'bonus_amount_{emp.id}'))
+        deduction_amount = _parse_decimal(post_data.get(f'deduction_amount_{emp.id}'))
+
         adv_amount = _parse_decimal(post_data.get(f'adv_amount_{emp.id}'))
         adv_date = _parse_date(post_data.get(f'adv_date_{emp.id}'))
         fin_amount = _parse_decimal(post_data.get(f'fin_amount_{emp.id}'))
         fin_date = _parse_date(post_data.get(f'fin_date_{emp.id}'))
         comment = post_data.get(f'comment_{emp.id}', '').strip()
 
-        if adv_amount > 0 or fin_amount > 0 or adv_date or fin_date or comment:
+        has_any_data = (
+            bonus_amount > 0 or deduction_amount > 0
+            or adv_amount > 0 or fin_amount > 0 or adv_date or fin_date or comment
+        )
+
+        if has_any_data:
             SalaryPayment.objects.update_or_create(
                 employee=emp,
                 year=year,
                 month=month,
                 defaults={
+                    'bonus_amount': bonus_amount,
+                    'deduction_amount': deduction_amount,
                     'advance_amount': adv_amount,
                     'advance_date': adv_date,
                     'final_amount': fin_amount,
@@ -464,6 +500,7 @@ def save_payments_from_post(post_data, employees, year, month):
                 year=year,
                 month=month,
             ).delete()
+
 
 
 def build_yearly_payments_summary(employees, year):

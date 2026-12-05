@@ -52,35 +52,61 @@
         <div class="table-wrapper" style="overflow-x: auto; width: 100%;">
             <table class="tabel-table" id="paymentsTable" style="width: 100%; min-width: 1120px;">
                 <thead>
-                    <tr>
-                        <th rowspan="2" style="width: 38px;">№</th>
-                        <th rowspan="2" style="min-width: 210px; text-align: left; padding-left: 10px;">ФИО сотрудника / Должность</th>
-                        <th rowspan="2" style="width: 65px;">Таб. №</th>
-                        <th rowspan="2" style="width: 95px;">К выплате<br><small>(на руки)</small></th>
-                        <th colspan="2" style="background: #eff6ff;">Аванс (1-я выплата)</th>
-                        <th colspan="2" style="background: #f0fdf4;">Остаток ЗП (оконч. расчёт)</th>
-                        <th rowspan="2" style="width: 95px;">Всего<br>выплачено</th>
-                        <th rowspan="2" style="width: 95px;">Остаток<br>долга</th>
-                        <th rowspan="2" style="width: 110px;">Статус</th>
-                        <th rowspan="2" style="min-width: 140px;">Примечание</th>
-                    </tr>
-                    <tr>
-                        <th style="background: #eff6ff; width: 100px;">Сумма, ₽</th>
-                        <th style="background: #eff6ff; width: 135px;">Дата получения</th>
-                        <th style="background: #f0fdf4; width: 100px;">Сумма, ₽</th>
-                        <th style="background: #f0fdf4; width: 135px;">Дата получения</th>
-                    </tr>
-                </thead>
+    <tr>
+        <th rowspan="2" style="width: 34px;">№</th>
+        <th rowspan="2" style="min-width: 185px; text-align: left; padding-left: 10px;">ФИО сотрудника / Должность</th>
+        <th rowspan="2" style="width: 58px;">Таб. №</th>
+        <th rowspan="2" style="width: 85px;">По табелю<br><small>(грязными)</small></th>
+        <th rowspan="2" style="background: #fefce8; width: 85px;">Премия, ₽</th>
+        <th rowspan="2" style="background: #fff1f2; width: 85px;">Удержания, ₽</th>
+        <th rowspan="2" style="width: 88px;">К выплате<br><small>(на руки)</small></th>
+        <th colspan="2" style="background: #eff6ff;">Аванс (1-я выплата)</th>
+        <th colspan="2" style="background: #f0fdf4;">Остаток ЗП (оконч. расчёт)</th>
+        <th rowspan="2" style="width: 85px;">Всего<br>выплачено</th>
+        <th rowspan="2" style="width: 85px;">Остаток<br>долга</th>
+        <th rowspan="2" style="width: 100px;">Статус</th>
+        <th rowspan="2" style="min-width: 115px;">Примечание</th>
+    </tr>
+    <tr>
+        <th style="background: #eff6ff; width: 85px;">Сумма, ₽</th>
+        <th style="background: #eff6ff; width: 118px;">Дата получения</th>
+        <th style="background: #f0fdf4; width: 85px;">Сумма, ₽</th>
+        <th style="background: #f0fdf4; width: 118px;">Дата получения</th>
+    </tr>
+</thead>
+
                 <tbody>
                     {% for row in payment_rows %}
                     <tr data-net-pay="{{ row.net_pay }}">
                         <td>{{ forloop.counter }}</td>
                         <td style="text-align: left; padding: 6px 10px; white-space: normal;">
-                            <strong>{{ row.full_name }}</strong>
-                            <span class="emp-position">{{ row.position }} • {{ row.department_name }}</span>
-                        </td>
-                        <td>{{ row.tabel_number }}</td>
-                        <td style="font-weight: 700;">{{ row.net_pay }} ₽</td>
+        <strong>{{ row.full_name }}</strong>
+        <span class="emp-position">{{ row.position }} • {{ row.department_name }}</span>
+    </td>
+    <td>{{ row.tabel_number }}</td>
+    <td>{{ row.base_accrued }} ₽</td>
+
+    <!-- Премия -->
+    <td style="background: #fefce8; padding: 4px;">
+        <input type="number" step="1" min="0" name="bonus_amount_{{ row.id }}"
+               value="{{ row.bonus_amount }}" class="form-control pay-input bonus-amount"
+               style="width: 78px; text-align: right; padding: 4px;">
+    </td>
+
+    <!-- Удержания -->
+    <td style="background: #fff1f2; padding: 4px;">
+        <input type="number" step="1" min="0" name="deduction_amount_{{ row.id }}"
+               value="{{ row.deduction_amount }}" class="form-control pay-input deduction-amount"
+               style="width: 78px; text-align: right; padding: 4px;">
+    </td>
+
+    <td class="row-net-pay" style="line-height: 1.25; padding: 6px 8px;">
+    <strong class="net-pay-main" style="font-size: 13.5px;">{{ row.net_pay }} ₽</strong>
+    <div class="net-pay-sub" style="font-size: 10.5px; font-weight: 400; color: var(--text-muted); margin-top: 2px; white-space: nowrap;">
+        НДФЛ: {{ row.ndfl }} ₽{% if row.deduction_amount > 0 %} • Удерж.: {{ row.deduction_amount }} ₽{% endif %}
+    </div>
+</td>
+
 
                         <!-- Аванс: сумма и дата -->
                         <td style="background: #f8fafc; padding: 4px;">
@@ -150,18 +176,22 @@
                 </tbody>
                 {% if payment_rows %}
                 <tfoot>
-                    <tr style="background: #f1f5f9; font-weight: 700;">
-                        <td colspan="3" style="text-align: right; padding-right: 12px;">ИТОГО за {{ month_name }}:</td>
-                        <td>{{ month_totals.net_pay }} ₽</td>
-                        <td id="footTotalAdv">{{ month_totals.advance }} ₽</td>
-                        <td>—</td>
-                        <td id="footTotalFin">{{ month_totals.final }} ₽</td>
-                        <td>—</td>
-                        <td id="footTotalPaid">{{ month_totals.paid }} ₽</td>
-                        <td id="footTotalDebt">{{ month_totals.debt }} ₽</td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
+    <tr style="background: #f1f5f9; font-weight: 700;">
+        <td colspan="3" style="text-align: right; padding-right: 12px;">ИТОГО за {{ month_name }}:</td>
+        <td>{{ month_totals.base_accrued }} ₽</td>
+        <td id="footTotalBonus">{{ month_totals.bonus }} ₽</td>
+        <td id="footTotalDeduction">{{ month_totals.deduction }} ₽</td>
+        <td id="footTotalNet">{{ month_totals.net_pay }} ₽</td>
+        <td id="footTotalAdv">{{ month_totals.advance }} ₽</td>
+        <td>—</td>
+        <td id="footTotalFin">{{ month_totals.final }} ₽</td>
+        <td>—</td>
+        <td id="footTotalPaid">{{ month_totals.paid }} ₽</td>
+        <td id="footTotalDebt">{{ month_totals.debt }} ₽</td>
+        <td colspan="2"></td>
+    </tr>
+</tfoot>
+
                 {% endif %}
             </table>
         </div>

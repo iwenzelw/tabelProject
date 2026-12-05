@@ -54,17 +54,28 @@
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color);">{{ emp.get_payment_type_display }}</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: center;">{{ worked_days }} дн. / {{ worked_hours }} ч.</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); color: #64748b;">{{ calc_formula }}</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right; font-weight: 600;">{{ accrued_fmt }}</td>
-            </tr>
-            <tr style="background: #f8fafc; font-weight: 700;">
-                <td colspan="3" style="padding: 8px 12px; border: 1px solid var(--border-color);">Всего начислено:</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right;">{{ accrued_fmt }} ₽</td>
-            </tr>
-        </tbody>
+    <tr>
+        <td>{{ emp.get_payment_type_display }}</td>
+        <td>{{ worked_days }} дн. / {{ worked_hours }} ч.</td>
+        <td>{{ calc_formula }}</td>
+        <td style="text-align: right;">{{ base_accrued_fmt }}</td>
+    </tr>
+    {% if bonus_amount > 0 %}
+    <tr>
+        <td>Премия по итогам работы</td>
+        <td>—</td>
+        <td>Разовая / ежемесячная премия</td>
+        <td style="text-align: right;">{{ bonus_amount_fmt }}</td>
+    </tr>
+    {% endif %}
+</tbody>
+<tfoot>
+    <tr>
+        <td colspan="3" style="text-align: right;"><strong>Всего начислено:</strong></td>
+        <td style="text-align: right;"><strong>{{ accrued_fmt }} ₽</strong></td>
+    </tr>
+</tfoot>
+
     </table>
 
     <!-- Таблица 2: Удержания -->
@@ -77,16 +88,26 @@
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color);">Налог на доходы физических лиц (НДФЛ)</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); color: #64748b;">13% от налоговой базы</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right; color: #b91c1c;">{{ ndfl_fmt }}</td>
-            </tr>
-            <tr style="background: #f8fafc; font-weight: 700;">
-                <td colspan="2" style="padding: 8px 12px; border: 1px solid var(--border-color);">Всего удержано:</td>
-                <td style="padding: 8px 12px; border: 1px solid var(--border-color); text-align: right;">{{ ndfl_fmt }} ₽</td>
-            </tr>
-        </tbody>
+    <tr>
+        <td>Налог на доходы физических лиц (НДФЛ)</td>
+        <td>13% от налоговой базы</td>
+        <td style="text-align: right;">{{ ndfl_fmt }}</td>
+    </tr>
+    {% if deduction_amount > 0 %}
+    <tr>
+        <td>Прочие удержания</td>
+        <td>Удержания из заработной платы</td>
+        <td style="text-align: right;">{{ deduction_amount_fmt }}</td>
+    </tr>
+    {% endif %}
+</tbody>
+<tfoot>
+    <tr>
+        <td colspan="2" style="text-align: right;"><strong>Всего удержано:</strong></td>
+        <td style="text-align: right;"><strong>{{ total_deducted_fmt }} ₽</strong></td>
+    </tr>
+</tfoot>
+
     </table>
 
     <!-- Итого к выплате -->
