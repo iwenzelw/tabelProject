@@ -81,6 +81,64 @@
         <span style="font-size: 20px; font-weight: 800; color: #1d4ed8;">{{ net_pay_fmt }} ₽</span>
     </div>
 
+<!-- Раздел 3: Выплачено (аванс и окончательный расчёт) -->
+<div style="margin-top: 20px;">
+    <h3 style="font-size: 14px; text-transform: uppercase; letter-spacing: 0.03em; color: #334155; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
+        3. Выплачено за период ({{ month_name }} {{ year }})
+    </h3>
+
+    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <thead>
+            <tr style="background: #f8fafc;">
+                <th style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left;">Вид выплаты</th>
+                <th style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: center; width: 140px;">Дата получения</th>
+                <th style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: right; width: 140px;">Сумма</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="border: 1px solid #cbd5e1; padding: 7px 10px;">Аванс (выплата за 1-ю половину месяца)</td>
+                <td style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: center;">{{ advance_date }}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: right; font-weight: 600;">{{ advance_amount_fmt }} ₽</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #cbd5e1; padding: 7px 10px;">Окончательный расчёт (остаток ЗП)</td>
+                <td style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: center;">{{ final_date }}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 7px 10px; text-align: right; font-weight: 600;">{{ final_amount_fmt }} ₽</td>
+            </tr>
+            <tr style="background: #f1f5f9; font-weight: 700;">
+                <td colspan="2" style="border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right;">Итого выплачено сотруднику:</td>
+                <td style="border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right;">{{ total_paid_fmt }} ₽</td>
+            </tr>
+            <tr>
+                <td colspan="2" style="border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; font-weight: 600;">
+                    {% if remainder_debt > 0 %}
+                        Остаток задолженности организации перед сотрудником:
+                    {% elif remainder_debt < 0 %}
+                        Переплата (авансом/авансовый остаток):
+                    {% else %}
+                        Статус расчётов за месяц:
+                    {% endif %}
+                </td>
+                <td style="border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; font-weight: 700; {% if remainder_debt > 0 %}color: #b91c1c;{% else %}color: #15803d;{% endif %}">
+                    {% if remainder_debt == 0 %}
+                        Выплачено полностью
+                    {% else %}
+                        {{ remainder_debt_fmt }} ₽
+                    {% endif %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    {% if pay_comment %}
+    <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+        Примечание по выплате: <strong>{{ pay_comment }}</strong>
+    </div>
+    {% endif %}
+</div>
+
+
     <!-- Справка по неотработанному времени -->
     <div style="font-size: 12px; color: #64748b; display: flex; gap: 18px; flex-wrap: wrap; border-top: 1px dashed #cbd5e1; padding-top: 12px;">
         <span>Справочно за месяц:</span>

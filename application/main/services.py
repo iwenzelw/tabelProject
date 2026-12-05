@@ -242,7 +242,8 @@ def build_dashboard_stats():
 def build_payslip_data(employee, year, month):
     """
     Формирует данные для расчётного листка (payslip.html) сотрудника:
-    начисления, формулу расчёта, НДФЛ (13%), сумму к выплате и справочные дни неявок.
+    начисления, формулу расчёта, НДФЛ (13%), сумму к выплате,
+    справочные дни неявок, а также фактические выплаты (аванс и остаток ЗП).
     """
     days_info, norm_days = get_month_days_info(year, month)
     rows = build_tabel_rows([employee], year, month, days_info, norm_days)
@@ -258,6 +259,22 @@ def build_payslip_data(employee, year, month):
     ndfl = round(row['raw_pay'] * NDFL_RATE)
     net_pay = accrued - ndfl
 
+    # Загружаем фактические выплаты (аванс и остаток ЗП) за этот месяц
+    payment = SalaryPayment.objects.filter(
+        employee=employee,
+        year=year,
+        month=month,
+    ).first()
+
+    adv_amount = round(payment.advance_amount) if payment else 0
+    adv_date = payment.advance_date.strftime('%d.%m.%Y') if (payment and payment.advance_date) else '—'
+    fin_amount = round(payment.final_amount) if payment else 0
+    fin_date = payment.final_date.strftime('%d.%m.%Y') if (payment and payment.final_date) else '—'
+    pay_comment = payment.comment if payment else ''
+
+    total_paid = adv_amount + fin_amount
+    remainder_debt = net_pay - total_paid
+
     return {
         'norm_days': norm_days,
         'worked_days': row['total_days'],
@@ -270,7 +287,18 @@ def build_payslip_data(employee, year, month):
         'sick_days': sick_days,
         'trip_days': trip_days,
         'absent_days': absent_days,
+        # Данные о выплатах (аванс и остаток ЗП)
+        'has_payment_record': payment is not None and total_paid > 0,
+        'advance_amount_fmt': format_money(adv_amount),
+        'advance_date': adv_date,
+        'final_amount_fmt': format_money(fin_amount),
+        'final_date': fin_date,
+        'total_paid_fmt': format_money(total_paid),
+        'remainder_debt': remainder_debt,
+        'remainder_debt_fmt': format_money(abs(remainder_debt)),
+        'pay_comment': pay_comment,
     }
+
 
 
 def get_common_filter_context(year, month, dept_key):
