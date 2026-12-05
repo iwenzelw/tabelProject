@@ -3,6 +3,20 @@
 {% block title %}Расчётный лист — {{ emp.full_name }} ({{ month_name }} {{ year }}){% endblock %}
 
 {% block content %}
+    <form method="get" class="no-print" style="display: inline-flex; gap: 6px; align-items: center;">
+    <select name="month" class="form-control" style="padding: 4px 8px; width: auto; min-width: 0;">
+        {% for m_num, m_name in months_list %}
+        <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+        {% endfor %}
+    </select>
+    <select name="year" class="form-control" style="padding: 4px 8px; width: auto; min-width: 0;">
+        {% for y_num, y_name in years_list %}
+        <option value="{{ y_num }}" {% if y_num == selected_year %}selected{% endif %}>{{ y_name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn" style="padding: 4px 10px;">Показать</button>
+</form>
+
 <div class="container" style="max-width: 780px;">
     <div class="doc-header" style="margin-bottom: 20px;">
         <div class="doc-title">

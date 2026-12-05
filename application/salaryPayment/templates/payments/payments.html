@@ -167,58 +167,13 @@
         </div>
     </form>
 
-       <!-- Сводная таблица выплат по всем месяцам выбранного года -->
-    <div style="margin-top: 36px;">
-        <h2 style="font-size: 1.15rem; margin-bottom: 12px;">
-            Сводная таблица выплат по месяцам за {{ selected_year }} год ({{ department }})
-        </h2>
 
-        <div class="table-wrapper" style="overflow-x: auto; width: 100%;">
-            <table class="tabel-table" style="width: 100%;">
-                <thead>
-                    <tr>
-                        <th style="text-align: left; padding: 10px 14px;">Месяц</th>
-                        <th style="padding: 10px;">К выплате по табелю (на руки)</th>
-                        <th style="padding: 10px;">Выплачено авансов</th>
-                        <th style="padding: 10px;">Выплачено остатков ЗП</th>
-                        <th style="padding: 10px;">Всего выплачено</th>
-                        <th style="padding: 10px;">Остаток задолженности</th>
-                        <th style="width: 160px; padding: 10px;">Действие</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for m in yearly_rows %}
-                    <tr {% if m.month == selected_month %}style="background: #eff6ff; font-weight: 600;"{% endif %}>
-                        <td style="text-align: left; padding: 8px 14px;">{{ m.month_name }} {{ selected_year }}</td>
-                        <td style="padding: 8px;">{{ m.net_pay }} ₽</td>
-                        <td style="padding: 8px;">{{ m.advance }} ₽</td>
-                        <td style="padding: 8px;">{{ m.final }} ₽</td>
-                        <td style="padding: 8px; font-weight: 700;">{{ m.paid }} ₽</td>
-                        <td style="padding: 8px; {% if m.debt > 0 %}color: #b91c1c; font-weight: 700;{% else %}color: #15803d;{% endif %}">
-                            {{ m.debt }} ₽
-                        </td>
-                        <td style="padding: 6px;">
-                            <a href="?month={{ m.month }}&year={{ selected_year }}&department={{ selected_dept }}"
-                               class="btn"
-                               style="padding: 4px 10px; font-size: 12px;">
-                                Открыть ведомость
-                            </a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr style="background: #f1f5f9; font-weight: 700;">
-                        <td style="text-align: left; padding: 10px 14px;">ИТОГО за {{ selected_year }} год:</td>
-                        <td style="padding: 10px;">{{ year_totals.net_pay }} ₽</td>
-                        <td style="padding: 10px;">{{ year_totals.advance }} ₽</td>
-                        <td style="padding: 10px;">{{ year_totals.final }} ₽</td>
-                        <td style="padding: 10px;">{{ year_totals.paid }} ₽</td>
-                        <td style="padding: 10px;">{{ year_totals.debt }} ₽</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
+
+        <div style="margin-left: auto; display: flex; gap: 8px;">
+            <a href="{% url 'payments:summary' %}?year={{ selected_year }}&department={{ selected_dept }}" class="btn">
+                📊 Сводка за {{ selected_year }} год
+            </a>
+
         </div>
-    </div>
+
 {% endblock content %}

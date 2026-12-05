@@ -76,23 +76,31 @@
                             {{ emp.get_status_display }}
                         </span>
                     </td>
-                    <td style="text-align: right;">
-                        <div style="display: inline-flex; gap: 6px; align-items: center;">
-                            <button type="button"
-                                    class="btn btn-sm"
-                                    data-id="{{ emp.id }}"
-                                    data-name="{{ emp.full_name }}"
-                                    data-tabel="{{ emp.tabel_number }}"
-                                    data-position="{{ emp.position }}"
-                                    data-department="{{ emp.department }}"
-                                    data-payment-type="{{ emp.payment_type }}"
-                                    data-rate-amount="{{ emp.rate_amount }}"
-                                    data-status="{{ emp.status }}"
-                                    data-phone="{{ emp.phone|default:'' }}"
-                                    data-email="{{ emp.email|default:'' }}"
-                                    onclick="openEditEmployee(this)">
-                                Изменить
-                            </button>
+                    <td style="white-space: nowrap;">
+
+                                <a href="{% url 'main:payslip' emp.id %}?month={{ current_month }}&year={{ current_year }}"
+                                   class="btn"
+                                   style="padding: 4px 10px; font-size: 12px;"
+                                   title="Открыть расчётный лист за текущий месяц">
+                                    📄 Квиток
+                                </a>
+
+                                <button type="button"
+                                        class="btn"
+                                        style="padding: 4px 10px; font-size: 12px;"
+                                        onclick="openEditEmployee(this)"
+                                        data-id="{{ emp.id }}"
+                                        data-name="{{ emp.full_name }}"
+                                        data-tabel="{{ emp.tabel_number }}"
+                                        data-position="{{ emp.position }}"
+                                        data-department="{{ emp.department }}"
+                                        data-payment-type="{{ emp.payment_type }}"
+                                        data-rate-amount="{{ emp.rate_amount }}"
+                                        data-status="{{ emp.status }}"
+                                        data-phone="{{ emp.phone|default:'' }}"
+                                        data-email="{{ emp.email|default:'' }}">
+                                    ✏️ Изменить
+                                </button>
 
                             <form method="post"
                                   action="{% url 'employees:delete_employee' emp.id %}"
@@ -103,7 +111,7 @@
                                     ✕
                                 </button>
                             </form>
-                        </div>
+
                     </td>
                 </tr>
                 {% empty %}

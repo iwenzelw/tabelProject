@@ -5,6 +5,7 @@ app_name = 'payments'
 
 urlpatterns = [
     path('', views.payments, name='payments'),
+    path('summary/', views.payments_summary, name='summary'),
 
 
 ]

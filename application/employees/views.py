@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
 from django.views.decorators.http import require_POST
@@ -55,10 +56,13 @@ def employees(request):
 
         return redirect('employees:employees')
 
+    now = timezone.now()
     employees_list = Employee.objects.all()
     context = {
         'title': 'Сотрудники — Учёт рабочего времени',
         'employees': employees_list,
+        'current_month': now.month,
+        'current_year': now.year,
     }
     return render(request, 'employees/employees.html', context)
 
