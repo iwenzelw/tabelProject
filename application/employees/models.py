@@ -3,6 +3,7 @@ from django.db import models
 
 class Employee(models.Model):
     DEPARTMENT_CHOICES = [
+        #('All_units', 'Все подразделения'),
         ('it', 'IT-отдел'),
         ('DD', 'Отдел Водителей'),
         ('ETD', 'Отдел ИТР'),

@@ -372,8 +372,8 @@ thead .sticky-col-name {
     color: var(--weekend-text);
 }
 
-.status-vacation { background-color: var(--vacation-bg); }
-.status-sick { background-color: var(--sick-bg); }
+.status-vacation { background-color: var(--vacation-bg) !important; }
+.status-sick { background-color: var(--sick-bg) !important; }
 
 .summary-col {
     background-color: #f8fafc;

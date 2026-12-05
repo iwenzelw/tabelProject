@@ -21,13 +21,11 @@ YEARS_RU = {
     2029: '2029',
 }
 
+# Только реальные отделы компании (пункт "Все подразделения" уже есть в шаблонах с value="all")
 DEPARTMENTS_RU = {
-    'all': 'Все подразделения',
-    'it': 'IT-отдел',
-    'DD': 'Отдел Водителей',
-    'ETD': 'Отдел ИТР',
-    'logistics': 'Отдел логистики',
+    k: v for k, v in Employee.DEPARTMENT_CHOICES if k != 'All_units'
 }
+
 
 @login_required
 def index(request):
@@ -183,6 +181,7 @@ def tabel(request):
             'total_pay': f'{round(total_pay):,}'.replace(',', ' '),
         })
 
+
     context = {
         'company': CompanySettings.get_solo(),
         'department': DEPARTMENTS_RU.get(dept_key, 'Все подразделения'),
@@ -197,6 +196,7 @@ def tabel(request):
         'norm_days': norm_days,
         'days_in_month': days_in_month,
         'employees': employees_data,
+
     }
     return render(request, 'main/tabel.html', context)
 

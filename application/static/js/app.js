@@ -48,20 +48,26 @@ function closeEmployeeModal() {
     modal.style.display = 'none';
 }
 
+function updateDayCellStyle(input) {
+    const td = input.closest('td');
+    if (!td) return;
+    const val = input.value.trim().toUpperCase();
+
+    if (!td.classList.contains('weekend')) {
+        td.classList.remove('status-vacation', 'status-sick');
+        if (val === 'ОТ') td.classList.add('status-vacation');
+        if (val === 'Б') td.classList.add('status-sick');
+    }
+}
+
 function recalculateRow(row) {
     const inputs = row.querySelectorAll('.day-input');
     let totalDays = 0;
     let totalHours = 0;
 
     inputs.forEach(input => {
-        const td = input.closest('td');
+        updateDayCellStyle(input);
         const val = input.value.trim().toUpperCase().replace(',', '.');
-
-        if (td && !td.classList.contains('weekend')) {
-            td.classList.remove('status-vacation', 'status-sick');
-            if (val === 'ОТ') td.classList.add('status-vacation');
-            if (val === 'Б') td.classList.add('status-sick');
-        }
 
         const num = parseFloat(val);
         if (!isNaN(num) && num > 0) {
@@ -109,7 +115,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const dayInputs = document.querySelectorAll('.day-input');
     dayInputs.forEach(input => {
+        // Подсвечиваем ОТ и Б сразу при загрузке страницы
+        updateDayCellStyle(input);
+
         input.addEventListener('input', () => {
+            const row = input.closest('tr');
+            if (row) recalculateRow(row);
+        });
+
+        input.addEventListener('blur', () => {
+            const val = input.value.trim();
+            if (val === '0') {
+                input.value = '';
+            } else if (val !== '') {
+                input.value = val.toUpperCase();
+            }
             const row = input.closest('tr');
             if (row) recalculateRow(row);
         });

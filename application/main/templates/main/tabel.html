@@ -3,59 +3,57 @@
 {% block title %}Табель учёта рабочего времени — {{ month_name }} {{ year }}{% endblock %}
 
 {% block content %}
-<div class="container">
+<div class="container-card">
     <div class="doc-header">
         <div class="doc-title">
-            <h1>Табель учёта рабочего времени</h1>
+            <h1>Табель учёта рабочего времени (форма Т-13)</h1>
             <div class="doc-meta">
                 Организация: <strong>{{ company.company_name }}</strong>
-                {% if company.inn %}<span>(ИНН/КПП: {{ company.inn }})</span>{% endif %} &bull;
-                Подразделение: <strong>{{ department }}</strong> &bull;
-                Период: <strong>{{ month_name }} {{ year }}</strong> (норма: {{ norm_days }} раб. дн.)
+                {% if company.inn %}(ИНН: {{ company.inn }}){% endif %}
+                • Подразделение: <strong>{{ department }}</strong>
+                • Период: <strong>{{ month_name }} {{ year }}</strong> (норма: {{ norm_days }} раб. дн.)
             </div>
         </div>
 
-        <div class="controls" style="flex-wrap: wrap;">
-            <form method="get" action="{% url 'main:tabel' %}" style="display: inline-flex; gap: 6px; align-items: center;">
-                <select name="month" class="form-control" style="padding: 6px 10px; font-size: 13px;">
-                    {% for m_num, m_name in months_list %}
-                        <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
-                    {% endfor %}
-                </select>
-                <select name="year" class="form-control" style="padding: 6px 10px; font-size: 13px;">
-                {% for y_num, y_name in years_list %}
-                    <option value="{{ y_num }}" {% if y_num == selected_year %}selected{% endif %}>{{ y_name }}</option>
-                {% endfor %}
-</select>
-
-                <select name="department" class="form-control" style="padding: 6px 10px; font-size: 13px;">
-                    {% for d_key, d_name in departments_list %}
-                        <option value="{{ d_key }}" {% if d_key == selected_dept %}selected{% endif %}>{{ d_name }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="btn">Показать</button>
-            </form>
-
-            <button type="button" class="btn" onclick="window.print()">🖨️ Печать (A4)</button>
-
+        <div class="controls">
+            <button type="button" class="btn" onclick="window.print()">🖨 Печать (A4)</button>
         </div>
-
-
-
     </div>
 
-<!-- Панель управления таблицей (расположена прямо над сеткой табеля и скрывается при печати) -->
-    <div class="controls" style="justify-content: flex-start; margin-bottom: 12px; padding: 10px 12px; background-color: #f8fafc; border: 1px solid var(--border-color); border-radius: 6px; flex-wrap: wrap;">
-        <button type="button" class="btn" onclick="fillBySchedule()">⚡ Заполнить по графику</button>
-        <button type="button" class="btn" style="color: #dc2626; border-color: #fecaca;" onclick="clearTabel()">🧹 Очистить табель</button>
-        <button type="submit" form="tabel-form" class="btn btn-primary" style="margin-left: auto;">💾 Сохранить табель</button>
-    </div>
+    <form method="get" class="filters-bar">
+        <select name="month" class="form-control">
+            {% for m_num, m_name in months_list %}
+            <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+            {% endfor %}
+        </select>
 
+        <select name="year" class="form-control">
+            {% for y_num, y_name in years_list %}
+            <option value="{{ y_num }}" {% if y_num == selected_year %}selected{% endif %}>{{ y_name }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="department" class="form-control">
+            <option value="all" {% if selected_dept == 'all' %}selected{% endif %}>Все подразделения</option>
+            {% for d_key, d_name in departments_list %}
+            <option value="{{ d_key }}" {% if d_key == selected_dept %}selected{% endif %}>{{ d_name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary">Показать</button>
+
+        <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn" onclick="fillBySchedule()">⚡ Заполнить по графику</button>
+            <button type="button" class="btn" onclick="clearTabel()">🧹 Очистить табель</button>
+            <button type="submit" form="tabel-form" class="btn btn-primary">💾 Сохранить табель</button>
+        </div>
+    </form>
 
     <form id="tabel-form" method="post">
         {% csrf_token %}
+
         <div class="table-wrapper">
-            <table>
+            <table class="tabel-table">
                 <thead>
                     <tr>
                         <th rowspan="2" class="sticky-col-num">№</th>
@@ -66,50 +64,45 @@
                     </tr>
                     <tr>
                         {% for day in days_in_month %}
-                            <th class="day-cell {% if day.is_weekend %}weekend{% endif %}">{{ day.num }}</th>
+                        <th class="day-cell {% if day.is_weekend %}weekend{% endif %}">{{ day.num }}</th>
                         {% endfor %}
-                        <th class="summary-col" title="Отработано дней">Дни</th>
-                        <th class="summary-col" title="Отработано часов">Часы</th>
-                        <th class="summary-col" title="Предварительный расчёт">Начислено</th>
+                        <th class="summary-col">Дни</th>
+                        <th class="summary-col">Часы</th>
+                        <th class="summary-col">Начислено</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for emp in employees %}
-                    <tr data-status="{{ emp.status }}"
-                        data-payment-type="{{ emp.payment_type }}"
+                    <tr data-payment-type="{{ emp.payment_type }}"
                         data-rate-amount="{{ emp.rate_amount }}"
-                        data-norm-days="{{ norm_days }}">
+                        data-norm-days="{{ norm_days }}"
+                        data-status="{{ emp.status }}">
                         <td class="sticky-col-num">{{ forloop.counter }}</td>
                         <td class="sticky-col-name">
                             <strong>{{ emp.full_name }}</strong>
-                            <span class="emp-position">{{ emp.position }} &bull; {{ emp.rate_display }}</span>
+                            <span class="emp-position">{{ emp.position }} • {{ emp.rate_display }}</span>
                         </td>
                         <td>{{ emp.tabel_number }}</td>
 
-                        {% for cell in emp.days %}
-                        <td class="day-cell {% if cell.is_weekend %}weekend{% elif cell.code == 'ОТ' %}status-vacation{% elif cell.code == 'Б' %}status-sick{% endif %}">
+                        {% for day in emp.days %}
+                        <td class="day-cell {% if day.is_weekend %}weekend{% endif %} {% if day.code == 'ОТ' %}status-vacation{% elif day.code == 'Б' %}status-sick{% endif %}">
                             <input type="text"
                                    class="day-input"
-                                   name="cell_{{ emp.id }}_{{ cell.day }}"
-                                   value="{{ cell.value }}"
-                                   maxlength="4">
+                                   name="cell_{{ emp.id }}_{{ day.day }}"
+                                   maxlength="4"
+                                   value="{{ day.value }}"
+                                   autocomplete="off">
                         </td>
                         {% endfor %}
 
                         <td class="summary-col total-days">{{ emp.total_days }}</td>
                         <td class="summary-col total-hours">{{ emp.total_hours }}</td>
-                        <td class="summary-col total-pay">
-    <a href="{% url 'main:payslip' emp.id %}?month={{ selected_month }}&year={{ selected_year }}"
-       title="Открыть расчётный лист сотрудника"
-       style="color: var(--primary-color); text-decoration: none; border-bottom: 1px dashed var(--primary-color);">
-        {{ emp.total_pay }} ₽
-    </a>
-</td>
+                        <td class="summary-col total-pay">{{ emp.total_pay }} ₽</td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="37" style="text-align: center; padding: 24px; color: #64748b;">
-                            Нет активных сотрудников в выбранном подразделении. Добавьте их в разделе «Сотрудники».
+                        <td colspan="{{ days_in_month|length|add:6 }}" style="padding: 24px; color: var(--text-muted);">
+                            Нет активных сотрудников в выбранном подразделении.
                         </td>
                     </tr>
                     {% endfor %}
@@ -121,28 +114,23 @@
     <div class="footer-section">
         <div class="legend">
             <div class="legend-item"><span>8</span> Явка (часы)</div>
-            <div class="legend-item"><span class="weekend">В</span> Выходной</div>
-            <div class="legend-item"><span class="status-vacation">ОТ</span> Отпуск</div>
-            <div class="legend-item"><span class="status-sick">Б</span> Больничный</div>
+            <div class="legend-item"><span>В</span> Выходной</div>
+            <div class="legend-item"><span>ОТ</span> Отпуск</div>
+            <div class="legend-item"><span>Б</span> Больничный</div>
             <div class="legend-item"><span>К</span> Командировка</div>
             <div class="legend-item"><span>НН</span> Неявка</div>
         </div>
 
         <div class="signatures">
-        <div>
-            {{ company.responsible_position|default:"Ответственное лицо" }}:
-            <span class="sig-line"></span>
-            / {{ company.responsible_name|default:"________________" }} /
+            <div>
+                {{ company.responsible_position|default:"Ответственное лицо" }}:
+                <span class="sig-line"></span> / {{ company.responsible_name|default:"________________" }} /
+            </div>
+            <div>
+                {{ company.director_position|default:"Руководитель организации" }}:
+                <span class="sig-line"></span> / {{ company.director_name|default:"________________" }} /
+            </div>
         </div>
-        <div>
-            {{ company.director_position|default:"Руководитель организации" }}:
-            <span class="sig-line"></span>
-            / {{ company.director_name|default:"________________" }} /
-        </div>
-    </div>
-
-
-
     </div>
 </div>
 {% endblock %}
