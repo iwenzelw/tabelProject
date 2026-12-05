@@ -285,7 +285,36 @@ function sortTabelRowsByNumber() {
 // ЛОГИКА ВЕДОМОСТИ ВЫПЛАТ ЗП (АВАНС + ОСТАТОК ЗП)
 // =========================================================
 function recalculatePaymentRow(row) {
-    const netPay = parseFloat(row.dataset.netPay) || 0;
+    const baseAccrued = parseFloat(row.dataset.baseAccrued) || 0;
+    const bonus = parseFloat(row.querySelector('.bonus-amount')?.value) || 0;
+    const deduction = parseFloat(row.querySelector('.deduction-amount')?.value) || 0;
+
+    // Пересчитываем начисления, НДФЛ (13%) и сумму к выплате на руки
+    const totalAccrued = baseAccrued + bonus;
+    const ndfl = Math.round(totalAccrued * 0.13);
+    const netPay = Math.max(Math.round(totalAccrued) - ndfl - Math.round(deduction), 0);
+
+    row.dataset.netPay = netPay;
+    const netPayCell = row.querySelector('.row-net-pay');
+    if (netPayCell) {
+        const mainEl = netPayCell.querySelector('.net-pay-main');
+        const subEl = netPayCell.querySelector('.net-pay-sub');
+
+        if (mainEl) {
+            mainEl.textContent = netPay + ' ₽';
+        } else {
+            netPayCell.textContent = netPay + ' ₽';
+        }
+
+        if (subEl) {
+            let subText = `НДФЛ: ${ndfl} ₽`;
+            if (Math.round(deduction) > 0) {
+                subText += ` • Удерж.: ${Math.round(deduction)} ₽`;
+            }
+            subEl.textContent = subText;
+        }
+    }
+
     const advVal = parseFloat(row.querySelector('.adv-amount')?.value) || 0;
     const finVal = parseFloat(row.querySelector('.fin-amount')?.value) || 0;
 
@@ -318,53 +347,41 @@ function recalculatePaymentsFooter() {
     const table = document.getElementById('paymentsTable');
     if (!table) return;
 
+    let sumBonus = 0, sumDeduction = 0, sumNet = 0;
     let sumAdv = 0, sumFin = 0, sumPaid = 0, sumDebt = 0;
+
     table.querySelectorAll('tbody tr[data-net-pay]').forEach(row => {
         const netPay = parseFloat(row.dataset.netPay) || 0;
+        const bonus = parseFloat(row.querySelector('.bonus-amount')?.value) || 0;
+        const deduction = parseFloat(row.querySelector('.deduction-amount')?.value) || 0;
         const adv = parseFloat(row.querySelector('.adv-amount')?.value) || 0;
         const fin = parseFloat(row.querySelector('.fin-amount')?.value) || 0;
         const paid = adv + fin;
         const debt = Math.max(netPay - paid, 0);
 
+        sumBonus += bonus;
+        sumDeduction += deduction;
+        sumNet += netPay;
         sumAdv += adv;
         sumFin += fin;
         sumPaid += paid;
         sumDebt += debt;
     });
 
-    const elAdv = document.getElementById('footTotalAdv');
-    const elFin = document.getElementById('footTotalFin');
-    const elPaid = document.getElementById('footTotalPaid');
-    const elDebt = document.getElementById('footTotalDebt');
+    const setEl = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = Math.round(val) + ' ₽';
+    };
 
-    if (elAdv) elAdv.textContent = Math.round(sumAdv) + ' ₽';
-    if (elFin) elFin.textContent = Math.round(sumFin) + ' ₽';
-    if (elPaid) elPaid.textContent = Math.round(sumPaid) + ' ₽';
-    if (elDebt) elDebt.textContent = Math.round(sumDebt) + ' ₽';
+    setEl('footTotalBonus', sumBonus);
+    setEl('footTotalDeduction', sumDeduction);
+    setEl('footTotalNet', sumNet);
+    setEl('footTotalAdv', sumAdv);
+    setEl('footTotalFin', sumFin);
+    setEl('footTotalPaid', sumPaid);
+    setEl('footTotalDebt', sumDebt);
 }
 
-function autoFillAdvances() {
-    const form = document.getElementById('payments-form');
-    if (!form) return;
-    const year = form.dataset.year;
-    const month = String(form.dataset.month).padStart(2, '0');
-    const defaultAdvDate = `${year}-${month}-20`;
-
-    form.querySelectorAll('tbody tr[data-net-pay]').forEach(row => {
-        const netPay = parseFloat(row.dataset.netPay) || 0;
-        const advInput = row.querySelector('.adv-amount');
-        const dateInput = row.querySelector('.adv-date');
-
-        if (advInput && (parseFloat(advInput.value) || 0) === 0 && netPay > 0) {
-            // 40% от суммы к выплате с округлением до сотен
-            advInput.value = Math.round((netPay * 0.4) / 100) * 100;
-            if (dateInput && !dateInput.value) {
-                dateInput.value = defaultAdvDate;
-            }
-            recalculatePaymentRow(row);
-        }
-    });
-}
 
 function autoFillFinals() {
     const form = document.getElementById('payments-form');
